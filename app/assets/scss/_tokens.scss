@@ -1,0 +1,10 @@
+$bp-wide: 1080px;
+$bp-tablet: 900px;
+$bp-mobile: 680px;
+$bp-small: 460px;
+
+@mixin below($breakpoint) {
+  @media (max-width: $breakpoint) {
+    @content;
+  }
+}

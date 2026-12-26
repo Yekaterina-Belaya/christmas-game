@@ -1,0 +1,365 @@
+<script setup lang="ts">
+interface Item {
+  id: number
+  type: 'cookie' | 'mint' | 'brush' | 'mouse' | 'pepper' | 'icicle'
+  x: number // 0..1 (доля ширины поля)
+  y: number // 0..1 (доля высоты, 0 = верх)
+}
+
+const emit = defineEmits<{
+  finish: [{ success: boolean; cookies: number }]
+  cookiesChange: [value: number]
+}>()
+
+const GAME_DURATION_MS = 5 * 60 * 1000
+const TARGET_COOKIES = 150
+const BASE_BANK_SPEED = 0.35 // долей ширины в секунду
+const FALL_SPEED = 0.12 // долей высоты в секунду (~1.5-2 сек на падение)
+const SPAWN_INTERVAL_MS = 650 // ~1.5 печеньки/сек
+
+const BANK_MIN_X = 0.08
+const BANK_MAX_X = 0.92
+const CATCH_ZONE_Y = 0.86 // от этой y предмет ловится, если попал в банку
+
+/* ---------- Реактивное состояние ---------- */
+const fieldRef = ref<HTMLElement | null>(null)
+
+const bankX = ref(0.5) // центр банки (0..1)
+const bankSpeedMul = ref(1) // множитель скорости (мята/перец)
+const bankFrozenUntil = ref(0) // timestamp, до которого банка стоит
+const doubleUntil = ref(0) // timestamp двойного счёта (кисточка)
+const cookies = ref(0)
+const items = ref<Item[]>([])
+const timeLeftMs = ref(GAME_DURATION_MS)
+const isRunning = ref(false)
+const cursorSide = ref(0) // -1 влево, +1 вправо, 0 = центр
+
+let itemId = 0
+let lastSpawnAt = 0
+let lastFrameAt = 0
+let rafId = 0
+let endTimeout: ReturnType<typeof setTimeout> | null = null
+let loopStarted = false
+
+/* ---------- Спавн ---------- */
+const ITEM_WEIGHTS: Array<[Item['type'], number]> = [
+  ['cookie', 78],
+  ['mint', 6],
+  ['brush', 5],
+  ['mouse', 4],
+  ['pepper', 4],
+  ['icicle', 3],
+]
+const TOTAL_WEIGHT = ITEM_WEIGHTS.reduce((s, [, w]) => s + w, 0)
+
+function pickItemType(): Item['type'] {
+  let r = Math.random() * TOTAL_WEIGHT
+  for (const [type, w] of ITEM_WEIGHTS) {
+    if ((r -= w) <= 0) return type
+  }
+  return 'cookie'
+}
+
+function spawnItem() {
+  items.value.push({
+    id: ++itemId,
+    type: pickItemType(),
+    x: 0.06 + Math.random() * 0.88,
+    y: -0.05,
+  })
+}
+
+/* ---------- Игровой цикл ---------- */
+function gameLoop(now: number) {
+  if (!isRunning.value) return
+
+  const dt = Math.min((now - lastFrameAt) / 1000, 0.05) // сек, cap на лаг
+  lastFrameAt = now
+
+  // Таймер
+  timeLeftMs.value = Math.max(0, timeLeftMs.value - dt * 1000)
+  if (timeLeftMs.value <= 0) {
+    endGame()
+    return
+  }
+
+  // Движение банки
+  if (now > bankFrozenUntil.value && cursorSide.value !== 0) {
+    bankX.value += cursorSide.value * BASE_BANK_SPEED * bankSpeedMul.value * dt
+    bankX.value = Math.max(BANK_MIN_X, Math.min(BANK_MAX_X, bankX.value))
+  }
+
+  // Спавн
+  if (now - lastSpawnAt > SPAWN_INTERVAL_MS) {
+    lastSpawnAt = now
+    spawnItem()
+  }
+
+  // Падение + коллизии
+  const nextItems: Item[] = []
+  for (const item of items.value) {
+    item.y += FALL_SPEED * dt
+
+    // Проверка поимки банкой
+    if (
+      item.y >= CATCH_ZONE_Y &&
+      item.y <= CATCH_ZONE_Y + 0.12 &&
+      Math.abs(item.x - bankX.value) < 0.07
+    ) {
+      handleCatch(item)
+      continue
+    }
+
+    // Пролетело мимо
+    if (item.y < 1.1) nextItems.push(item)
+  }
+  items.value = nextItems
+
+  rafId = requestAnimationFrame(gameLoop)
+}
+
+function handleCatch(item: Item) {
+  switch (item.type) {
+    case 'cookie': {
+      const gained = Date.now() < doubleUntil.value ? 2 : 1
+      cookies.value += gained
+      break
+    }
+    case 'mint':
+      bankSpeedMul.value = 0.6
+      break
+    case 'brush':
+      doubleUntil.value = Date.now() + 8000 // 8 секунд двойного счёта
+      break
+    case 'mouse':
+      cookies.value = Math.max(0, cookies.value - 10)
+      break
+    case 'pepper':
+      bankSpeedMul.value = 1.8
+      break
+    case 'icicle':
+      bankFrozenUntil.value = Date.now() + 2000 // 2 секунды фриз
+      break
+  }
+}
+
+/* ---------- Управление курсором ---------- */
+function onFieldPointerMove(e: PointerEvent) {
+  const el = fieldRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const relX = (e.clientX - rect.left) / rect.width
+  const bankRelX = bankX.value
+  // Мёртвая зона — чтобы банка не дёргалась
+  const diff = relX - bankRelX
+  if (Math.abs(diff) < 0.06) cursorSide.value = 0
+  else cursorSide.value = diff < 0 ? -1 : 1
+}
+
+function onFieldPointerLeave() {
+  cursorSide.value = 0
+}
+
+/* ---------- Запуск / остановка ---------- */
+function startGame() {
+  cookies.value = 0
+  items.value = []
+  bankX.value = 0.5
+  bankSpeedMul.value = 1
+  bankFrozenUntil.value = 0
+  doubleUntil.value = 0
+  timeLeftMs.value = GAME_DURATION_MS
+  isRunning.value = true
+  lastSpawnAt = performance.now()
+  lastFrameAt = performance.now()
+  if (loopStarted) cancelAnimationFrame(rafId)
+  loopStarted = true
+  rafId = requestAnimationFrame(gameLoop)
+
+  if (endTimeout) clearTimeout(endTimeout)
+  // страховка на случай, если raf затупит
+  endTimeout = setTimeout(() => {
+    if (isRunning.value) endGame()
+  }, GAME_DURATION_MS + 1500)
+}
+
+function endGame() {
+  if (!isRunning.value) return
+  isRunning.value = false
+  cancelAnimationFrame(rafId)
+  if (endTimeout) clearTimeout(endTimeout)
+  cursorSide.value = 0
+  emit('finish', {
+    success: cookies.value >= TARGET_COOKIES,
+    cookies: cookies.value,
+  })
+}
+
+function stopGame() {
+  isRunning.value = false
+  cancelAnimationFrame(rafId)
+  if (endTimeout) clearTimeout(endTimeout)
+}
+
+defineExpose({ startGame, stopGame })
+
+onMounted(() => {
+  startGame()
+})
+
+onBeforeUnmount(() => {
+  stopGame()
+})
+
+/* ---------- Отображение ---------- */
+const timeLeftStr = computed(() => {
+  const s = Math.ceil(timeLeftMs.value / 1000)
+  const m = Math.floor(s / 60)
+  const sec = s % 60
+  return `${m}:${String(sec).padStart(2, '0')}`
+})
+
+const isFrozen = computed(() => Date.now() < bankFrozenUntil.value)
+const isDouble = computed(() => Date.now() < doubleUntil.value)
+
+const ITEM_EMOJI: Record<Item['type'], string> = {
+  cookie: '🍪',
+  mint: '🌿',
+  brush: '🖌️',
+  mouse: '🐭',
+  pepper: '🌶️',
+  icicle: '🧊',
+}
+
+watch(cookies, (v) => emit('cookiesChange', v))
+</script>
+
+<template>
+  <div
+    ref="fieldRef"
+    class="field"
+    @pointermove="onFieldPointerMove"
+    @pointerleave="onFieldPointerLeave"
+  >
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud__item">
+        🍪 <b>{{ cookies }}</b> / {{ TARGET_COOKIES }}
+      </div>
+      <div class="hud__item">⏱ {{ timeLeftStr }}</div>
+      <div v-if="isDouble" class="hud__buff">×2!</div>
+      <div v-if="isFrozen" class="hud__debuff">❄️ Заморожена</div>
+    </div>
+
+    <!-- Предметы -->
+    <div
+      v-for="item in items"
+      :key="item.id"
+      class="item"
+      :class="`item--${item.type}`"
+      :style="{
+        left: `${item.x * 100}%`,
+        top: `${item.y * 100}%`,
+      }"
+    >
+      {{ ITEM_EMOJI[item.type] }}
+    </div>
+
+    <!-- Банка -->
+    <div
+      class="bank"
+      :class="{ 'bank--frozen': isFrozen, 'bank--double': isDouble }"
+      :style="{ left: `${bankX * 100}%` }"
+    >
+      <div class="bank__lid">🔒</div>
+      <div class="bank__jar">🫙</div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.field {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1b3a5c 0%, #2d5f8a 55%, #e8f2fa 100%);
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+
+.hud {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  z-index: 10;
+}
+.hud__buff {
+  color: #7dff9b;
+  font-size: 26px;
+  animation: pulse 0.8s infinite alternate;
+}
+.hud__debuff {
+  color: #9fdcff;
+}
+@keyframes pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.15);
+  }
+}
+
+.item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 46px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+.item--mouse,
+.item--pepper,
+.item--icicle {
+  filter: drop-shadow(0 0 10px rgba(255, 60, 60, 0.8));
+}
+
+.bank {
+  position: absolute;
+  bottom: 3%;
+  transform: translateX(-50%);
+  transition: left 0.06s linear;
+  z-index: 5;
+  text-align: center;
+}
+.bank__jar {
+  font-size: 110px;
+  line-height: 1;
+  display: block;
+}
+.bank__lid {
+  font-size: 34px;
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.bank--frozen .bank__jar {
+  filter: drop-shadow(0 0 18px #9fdcff) hue-rotate(160deg);
+}
+.bank--double .bank__jar {
+  filter: drop-shadow(0 0 18px #7dff9b);
+}
+</style>
