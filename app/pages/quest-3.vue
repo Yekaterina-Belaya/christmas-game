@@ -20,7 +20,7 @@ const nextRoute = computed(() => {
 /* ---------- Настройки ---------- */
 const PASS_THRESHOLD = 0.6
 const REWARD_COINS = 30
-const QUEST_ID = 2
+const QUEST_ID = 3
 const ANSWER_HIGHLIGHT_MS = 900
 
 /* ---------- Паузы ---------- */
@@ -199,6 +199,7 @@ function handlePopupClose() {
 
   if (popupVariant.value === 'success') {
     // Успех — переходим к следующему квесту (или на главную)
+    console.log(nextRoute.value)
     router.push(nextRoute.value)
     return
   }
@@ -226,11 +227,6 @@ useGameLayout({
 <template>
   <div class="quest__page">
     <div class="quiz">
-      <!-- ОБЩИЙ ПРОГРЕССБАР -->
-      <div class="quiz__overall">
-        <ProgressBar :current="Math.round(passed)" :total="100" label="Прогресс квеста" />
-      </div>
-
       <!-- БЛОК С ВОПРОСОМ -->
       <div v-if="phase === 'block' && currentQuestion" class="quiz__card">
         <div class="quiz__progress">

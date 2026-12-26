@@ -41,6 +41,14 @@ let rafId = 0
 let endTimeout: ReturnType<typeof setTimeout> | null = null
 let loopStarted = false
 
+/* ---------- Стартовая модалка ---------- */
+const showIntro = ref(true)
+
+function startFromIntro() {
+  showIntro.value = false
+  startGame()
+}
+
 /* ---------- Спавн ---------- */
 const ITEM_WEIGHTS: Array<[Item['type'], number]> = [
   ['cookie', 78],
@@ -162,6 +170,8 @@ function onFieldPointerLeave() {
 
 /* ---------- Запуск / остановка ---------- */
 function startGame() {
+  showIntro.value = false
+
   cookies.value = 0
   items.value = []
   bankX.value = 0.5
@@ -203,9 +213,9 @@ function stopGame() {
 
 defineExpose({ startGame, stopGame })
 
-onMounted(() => {
-  startGame()
-})
+// onMounted(() => {
+//   startGame()
+// })
 
 onBeforeUnmount(() => {
   stopGame()
@@ -241,6 +251,47 @@ watch(cookies, (v) => emit('cookiesChange', v))
     @pointermove="onFieldPointerMove"
     @pointerleave="onFieldPointerLeave"
   >
+    <Transition name="intro">
+      <div v-if="showIntro" class="intro" @click.self="startFromIntro">
+        <div class="intro__card">
+          <h2 class="intro__title">🍪 Собери печеньки в банку!</h2>
+
+          <p class="intro__text">
+            Управляйте банкой, двигая курсором влево-вправо. Сверху падают печеньки, а также бафы и
+            дебафы. За <b>5 минут</b> нужно собрать минимум <b>{{ TARGET_COOKIES }} печенек</b>.
+          </p>
+
+          <div class="intro__lists">
+            <div class="intro__col">
+              <h3 class="intro__subtitle intro__subtitle--good">Бафы</h3>
+              <ul class="intro__list">
+                <li>
+                  <span class="intro__icon">🌿</span> <b>Мята</b> — замедляет банку, легче собирать.
+                </li>
+                <li>
+                  <span class="intro__icon">🖌️</span> <b>Кисточка</b> — на 8 секунд печеньки
+                  считаются ×2.
+                </li>
+              </ul>
+            </div>
+
+            <div class="intro__col">
+              <h3 class="intro__subtitle intro__subtitle--bad">Дебафы</h3>
+              <ul class="intro__list">
+                <li><span class="intro__icon">🐭</span> <b>Мышка</b> — съедает 10 печенек.</li>
+                <li><span class="intro__icon">🌶️</span> <b>Перец</b> — ускоряет банку.</li>
+                <li>
+                  <span class="intro__icon">🧊</span> <b>Сосулька</b> — замораживает банку на 2
+                  секунды.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <button class="intro__btn" @click="startGame">Начать</button>
+        </div>
+      </div>
+    </Transition>
     <!-- HUD -->
     <div class="hud">
       <div class="hud__item">
@@ -398,5 +449,129 @@ watch(cookies, (v) => emit('cookiesChange', v))
 }
 .bank--double .bank__jar {
   filter: drop-shadow(0 0 18px #7dff9b);
+}
+
+/* ---------- Стартовая модалка ---------- */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 25, 45, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.intro__card {
+  width: min(760px, 94%);
+  max-height: 90%;
+  overflow-y: auto;
+  background: #f5ecd7;
+  color: #2a2a2a;
+  border-radius: 24px;
+  padding: 36px 44px;
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  border: 4px solid #d8c9a3;
+}
+
+.intro__title {
+  margin: 0 0 16px;
+  font-size: 30px;
+  font-weight: 900;
+  color: #8a6b2a;
+}
+
+.intro__text {
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 0 0 24px;
+}
+
+.intro__lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  text-align: left;
+  margin-bottom: 28px;
+}
+
+.intro__subtitle {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.intro__subtitle--good {
+  color: #2f8f4d;
+}
+.intro__subtitle--bad {
+  color: #c33b3b;
+}
+
+.intro__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.intro__icon {
+  display: inline-block;
+  width: 26px;
+  text-align: center;
+  margin-right: 6px;
+  font-size: 20px;
+}
+
+.intro__btn {
+  padding: 16px 54px;
+  border-radius: 16px;
+  border: none;
+  background: #b39048;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.25),
+    0 5px 0 #8a6b2a;
+  transition:
+    transform 0.12s,
+    filter 0.15s;
+}
+.intro__btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+.intro__btn:active {
+  transform: translateY(2px);
+}
+
+.intro-enter-active,
+.intro-leave-active {
+  transition: opacity 0.25s ease;
+}
+.intro-enter-from,
+.intro-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .intro__lists {
+    grid-template-columns: 1fr;
+  }
+  .intro__card {
+    padding: 24px 20px;
+  }
+  .intro__title {
+    font-size: 24px;
+  }
 }
 </style>
