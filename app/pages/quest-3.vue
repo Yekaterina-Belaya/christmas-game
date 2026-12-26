@@ -1,4 +1,3 @@
-<!-- app/pages/quest-2.vue -->
 <script setup lang="ts">
 import { useGameLayout } from '~/composables/useGameLayout'
 import { useGameState } from '~/composables/useGameState'

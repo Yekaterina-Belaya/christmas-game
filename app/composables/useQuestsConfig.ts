@@ -7,9 +7,10 @@ export interface QuestInfo {
 
 export const useQuestsConfig = () => {
   const quests: QuestInfo[] = [
-    { id: 1, title: 'Печеньки в банке', reward: 150, route: '/quest-1' },
-    { id: 2, title: 'Загадки', reward: 30, route: '/quest-2' },
-    // сюда добавляются остальные квесты
+    { id: 1, title: 'Загадки', reward: 30, route: '/quest-1' },
+    { id: 2, title: 'Печеньки в банке', reward: 150, route: '/quest-2' },
+    { id: 3, title: 'Викторина', reward: 30, route: '/quest-3' },
+    { id: 4, title: 'Геогессер', reward: 30, route: '/quest-4' },
   ]
   return { quests }
 }

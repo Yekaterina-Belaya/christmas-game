@@ -12,7 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const GAME_DURATION_MS = 5 * 60 * 1000
-const TARGET_COOKIES = 150
+const TARGET_COOKIES = 100
 const BASE_BANK_SPEED = 0.35 // долей ширины в секунду
 const FALL_SPEED = 0.12 // долей высоты в секунду (~1.5-2 сек на падение)
 const SPAWN_INTERVAL_MS = 650 // ~1.5 печеньки/сек
@@ -271,8 +271,55 @@ watch(cookies, (v) => emit('cookiesChange', v))
       :class="{ 'bank--frozen': isFrozen, 'bank--double': isDouble }"
       :style="{ left: `${bankX * 100}%` }"
     >
-      <div class="bank__lid">🔒</div>
-      <div class="bank__jar">🫙</div>
+      <svg
+        viewBox="0 0 200 240"
+        class="bank-icon"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Банка"
+      >
+        <!-- Крышка -->
+        <rect x="60" y="10" width="80" height="24" rx="8" fill="#b8860b" />
+        <rect x="54" y="28" width="92" height="12" rx="6" fill="#d4a017" />
+
+        <!-- Горлышко -->
+        <rect x="68" y="40" width="64" height="18" rx="6" fill="#dff3ff" />
+
+        <!-- Стекло банки -->
+        <path
+          d="M58 56 Q46 70 46 96 L46 210 Q46 228 66 228 L134 228 Q154 228 154 210 L154 96 Q154 70 142 56 Z"
+          fill="rgba(200,240,255,0.45)"
+          stroke="#8fdcff"
+          stroke-width="6"
+        />
+
+        <!-- Блики -->
+        <path
+          d="M64 80 Q64 100 64 120"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="8"
+          stroke-linecap="round"
+          opacity="0.7"
+        />
+        <path
+          d="M132 150 Q132 170 132 190"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="5"
+          stroke-linecap="round"
+          opacity="0.35"
+        />
+
+        <!-- Дно -->
+        <path
+          d="M52 210 Q52 226 68 226 L132 226 Q148 226 148 210"
+          fill="none"
+          stroke="#5fbfe6"
+          stroke-width="5"
+          opacity="0.6"
+        />
+      </svg>
     </div>
   </div>
 </template>
@@ -283,7 +330,6 @@ watch(cookies, (v) => emit('cookiesChange', v))
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(180deg, #1b3a5c 0%, #2d5f8a 55%, #e8f2fa 100%);
   cursor: crosshair;
   user-select: none;
   touch-action: none;
@@ -343,19 +389,10 @@ watch(cookies, (v) => emit('cookiesChange', v))
   transition: left 0.06s linear;
   z-index: 5;
   text-align: center;
+  height: 100px;
+  width: 70px;
 }
-.bank__jar {
-  font-size: 110px;
-  line-height: 1;
-  display: block;
-}
-.bank__lid {
-  font-size: 34px;
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-}
+
 .bank--frozen .bank__jar {
   filter: drop-shadow(0 0 18px #9fdcff) hue-rotate(160deg);
 }

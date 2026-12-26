@@ -28,7 +28,7 @@ const questCompleted = ref(false)
 
 /* Прогресс для layout: текущие печеньки / цель */
 const cookies = ref(0)
-const TARGET = 150
+const TARGET = 100
 
 /* Контракт с layout */
 useGameLayout({
@@ -36,7 +36,7 @@ useGameLayout({
   progressTotal: ref(TARGET),
   questTitle: 'Печеньки в банке',
   questHint:
-    'Соберите минимум 150 печенек за 5 минут. Двигайте курсор влево-вправо, чтобы управлять банкой.',
+    'Соберите минимум 30 печенек за 5 минут. Двигайте курсор влево-вправо, чтобы управлять банкой.',
 })
 
 function handleFinish(payload: { success: boolean; cookies: number }) {
@@ -46,7 +46,7 @@ function handleFinish(payload: { success: boolean; cookies: number }) {
     popupSubtitle.value = `Собрано ${payload.cookies} печенек. Квест выполнен!`
     if (!questCompleted.value) {
       questCompleted.value = true
-      fulfillQuest(1, 150)
+      fulfillQuest(1, 100)
     }
   } else {
     popupVariant.value = 'fail'
@@ -77,7 +77,7 @@ const gameRef = ref<InstanceType<typeof QuestCookiesGame> | null>(null)
 </script>
 
 <template>
-  <div>
+  <div class="quest__frame">
     <QuestCookiesGame
       ref="gameRef"
       @finish="handleFinish"
@@ -94,3 +94,13 @@ const gameRef = ref<InstanceType<typeof QuestCookiesGame> | null>(null)
     />
   </div>
 </template>
+
+<style scoped>
+.quest__frame {
+  height: 100vh;
+  width: 100vw;
+  background-image: url('/images/cookies-bg.jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+</style>
