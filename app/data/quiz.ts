@@ -26,3 +26,15 @@ export interface GeoAnswer {
   text: string
   isCorrect: boolean
 }
+
+export interface MovieAnswer {
+  text: string
+  isCorrect: boolean
+}
+
+export interface MovieQuestion {
+  id: number
+  /** Имя файла без пути, например 'гринч.jpg' */
+  image: string
+  answers: MovieAnswer[]
+}

@@ -2,12 +2,13 @@
 <script setup lang="ts">
 import { useGameLayout } from '~/composables/useGameLayout'
 import { useGameState } from '~/composables/useGameState'
-import type { GeoAnswer } from '~/data/quiz'
-import { GEO_QUESTIONS } from '~/data/results'
+import type { MovieAnswer } from '~/data/quiz'
+import { MOVIE_QUESTIONS } from '~/data/results'
 
 const QUEST_ID = 4
 const REWARD_PER_CORRECT = 10
 const ANSWER_HIGHLIGHT_MS = 900
+const REQUIRED_CORRECT = 1
 
 const { fulfillQuest } = useGameState()
 const router = useRouter()
@@ -21,7 +22,7 @@ const nextRoute = computed(() => {
 
 /* ---------- Состояние ---------- */
 const currentIndex = ref(0)
-const currentQuestion = computed(() => GEO_QUESTIONS[currentIndex.value] ?? null)
+const currentQuestion = computed(() => MOVIE_QUESTIONS[currentIndex.value] ?? null)
 
 const correctCount = ref(0)
 const answeredCount = ref(0)
@@ -37,7 +38,7 @@ const popupTitle = ref('')
 const popupSubtitle = ref('')
 
 /* ---------- Ответ ---------- */
-function answer(choice: GeoAnswer, index: number) {
+function answer(choice: MovieAnswer, index: number) {
   if (finished.value || inputLocked.value || !currentQuestion.value) return
 
   inputLocked.value = true
@@ -55,7 +56,7 @@ function answer(choice: GeoAnswer, index: number) {
 }
 
 function nextQuestion() {
-  if (currentIndex.value + 1 >= GEO_QUESTIONS.length) {
+  if (currentIndex.value + 1 >= MOVIE_QUESTIONS.length) {
     finishGame()
     return
   }
@@ -67,15 +68,15 @@ function finishGame() {
   if (finished.value) return
   finished.value = true
 
-  if (correctCount.value >= 1) {
+  if (correctCount.value >= REQUIRED_CORRECT) {
     popupVariant.value = 'success'
     popupTitle.value = 'Успех!'
-    popupSubtitle.value = `Угадано стран: ${correctCount.value} из ${GEO_QUESTIONS.length}. Квест выполнен!`
+    popupSubtitle.value = `Угадано фильмов: ${correctCount.value} из ${MOVIE_QUESTIONS.length}. Квест выполнен!`
     fulfillQuest(QUEST_ID, correctCount.value * REWARD_PER_CORRECT)
   } else {
     popupVariant.value = 'fail'
     popupTitle.value = 'Попробуйте ещё раз'
-    popupSubtitle.value = 'Нужно угадать хотя бы одну страну.'
+    popupSubtitle.value = 'Нужно угадать хотя бы один фильм.'
   }
 
   popupVisible.value = true
@@ -104,56 +105,54 @@ function handlePopupRetry() {
   restartGame()
 }
 
+/* ---------- Путь к картинке с учётом baseURL ---------- */
+const baseURL = useRuntimeConfig().app.baseURL
+const imageUrl = computed(() => {
+  const file = currentQuestion.value?.image ?? ''
+  return `${baseURL}images/movies/${file}`
+})
+
 /* ---------- Контракт с layout ---------- */
 useGameLayout({
   progressCurrent: answeredCount,
-  progressTotal: ref(GEO_QUESTIONS.length),
-  questTitle: 'Геогессер',
+  progressTotal: ref(MOVIE_QUESTIONS.length),
+  questTitle: 'Угадай фильм',
   questHint:
-    'Рассмотрите панораму и угадайте страну или город. Достаточно угадать хотя бы одну локацию — за каждую угаданную начисляется по 10 монет.',
+    'Посмотрите кадр и выберите название фильма. Достаточно угадать хотя бы один фильм — за каждую угаданную карточку начисляется по 10 монет.',
 })
 </script>
 
 <template>
   <div class="quest__page">
-    <div class="geo">
-      <div class="geo__task">Угадайте страну</div>
+    <div class="movie">
+      <div class="movie__task">Угадай фильм</div>
 
-      <div class="geo__frame">
-        <iframe
+      <div class="movie__frame">
+        <img
           v-if="currentQuestion"
           :key="currentQuestion.id"
-          :src="currentQuestion.embedUrl"
-          class="geo__iframe"
-          allowfullscreen
-          allow="
-            accelerometer;
-            autoplay;
-            clipboard-write;
-            encrypted-media;
-            gyroscope;
-            picture-in-picture;
-          "
-          referrerpolicy="no-referrer-when-downgrade"
+          :src="imageUrl"
+          :alt="`Кадр из фильма ${currentQuestion.id}`"
+          class="movie__image"
         />
       </div>
 
-      <div class="geo__counter">Локация {{ currentIndex + 1 }} / {{ GEO_QUESTIONS.length }}</div>
+      <div class="movie__counter">Кадр {{ currentIndex + 1 }} / {{ MOVIE_QUESTIONS.length }}</div>
 
-      <div class="geo__answers">
+      <div class="movie__answers">
         <button
           v-for="(ans, i) in currentQuestion?.answers ?? []"
           :key="i"
-          class="geo__answer"
+          class="movie__answer"
           :class="{
-            'geo__answer--correct': highlightedAnswer === i && highlightedIsCorrect,
-            'geo__answer--wrong': highlightedAnswer === i && !highlightedIsCorrect,
+            'movie__answer--correct': highlightedAnswer === i && highlightedIsCorrect,
+            'movie__answer--wrong': highlightedAnswer === i && !highlightedIsCorrect,
           }"
           :disabled="finished || inputLocked"
           @click="answer(ans, i)"
         >
-          <span class="geo__answer-letter">{{ String.fromCharCode(65 + i) }}</span>
-          <span class="geo__answer-text">{{ ans.text }}</span>
+          <span class="movie__answer-letter">{{ String.fromCharCode(65 + i) }}</span>
+          <span class="movie__answer-text">{{ ans.text }}</span>
         </button>
       </div>
 
@@ -179,7 +178,7 @@ useGameLayout({
   align-items: center;
 }
 
-.geo {
+.movie {
   width: 100%;
   max-width: 1100px;
   display: flex;
@@ -187,32 +186,36 @@ useGameLayout({
   gap: 16px;
 }
 
-.geo__task {
+.movie__task {
   text-align: center;
   font-size: 28px;
   font-weight: 900;
   color: #b39048;
 }
 
-.geo__frame {
+.movie__frame {
   width: 100%;
-  height: 52vh;
-  min-height: 320px;
+  height: 48vh;
+  min-height: 300px;
   border-radius: 20px;
   overflow: hidden;
   background: #0f1f33;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   border: 4px solid rgba(245, 236, 215, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.geo__iframe {
+.movie__image {
   width: 100%;
   height: 100%;
-  border: none;
+  object-fit: contain;
   display: block;
+  background: #0f1f33;
 }
 
-.geo__counter {
+.movie__counter {
   text-align: center;
   font-size: 15px;
   font-weight: 700;
@@ -221,13 +224,13 @@ useGameLayout({
   letter-spacing: 0.5px;
 }
 
-.geo__answers {
+.movie__answers {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
 
-.geo__answer {
+.movie__answer {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -245,16 +248,16 @@ useGameLayout({
     border-color 0.15s,
     background 0.15s;
 }
-.geo__answer:hover:not(:disabled) {
+.movie__answer:hover:not(:disabled) {
   border-color: #b39048;
   background: #f5ecd7;
   transform: translateY(-2px);
 }
-.geo__answer:disabled {
+.movie__answer:disabled {
   cursor: not-allowed;
 }
 
-.geo__answer-letter {
+.movie__answer-letter {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
@@ -268,24 +271,24 @@ useGameLayout({
   font-weight: 800;
 }
 
-.geo__answer-text {
+.movie__answer-text {
   flex: 1;
 }
 
-.geo__answer--correct {
+.movie__answer--correct {
   border-color: #5fb348;
   background: #eaf9ef;
 }
-.geo__answer--correct .geo__answer-letter {
+.movie__answer--correct .movie__answer-letter {
   background: #5fb348;
   color: #fff;
 }
 
-.geo__answer--wrong {
+.movie__answer--wrong {
   border-color: #d64545;
   background: #fdeaea;
 }
-.geo__answer--wrong .geo__answer-letter {
+.movie__answer--wrong .movie__answer-letter {
   background: #d64545;
   color: #fff;
 }

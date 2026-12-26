@@ -1,4 +1,4 @@
-import type { GeoQuestion, Question, Riddle } from './quiz'
+import type { GeoQuestion, MovieQuestion, Question, Riddle } from './quiz'
 
 export const RIDDLES: Riddle[] = [
   {
@@ -384,6 +384,109 @@ export const GEO_QUESTIONS: GeoQuestion[] = [
       { text: 'Австралия', isCorrect: false },
       { text: 'Германия', isCorrect: true },
       { text: 'Швейцария', isCorrect: false },
+    ],
+  },
+]
+
+export const MOVIE_QUESTIONS: MovieQuestion[] = [
+  {
+    id: 1,
+    image: 'гринч.jpg',
+    answers: [
+      { text: 'Один дома', isCorrect: false },
+      { text: 'Гринч', isCorrect: true },
+      { text: 'Чародеи', isCorrect: false },
+      { text: 'Эльф', isCorrect: false },
+    ],
+  },
+  {
+    id: 2,
+    image: 'елки.png',
+    answers: [
+      { text: 'Ёлки', isCorrect: true },
+      { text: 'Ирония судьбы', isCorrect: false },
+      { text: 'Операция «С Новым годом»', isCorrect: false },
+      { text: 'Карнавальная ночь', isCorrect: false },
+    ],
+  },
+  {
+    id: 3,
+    image: 'ирония_судьбы.png',
+    answers: [
+      { text: 'Ирония судьбы, или С лёгким паром!', isCorrect: true },
+      { text: 'Отпуск по обмену', isCorrect: false },
+      { text: 'Ёлки', isCorrect: false },
+      { text: 'Морозко', isCorrect: false },
+    ],
+  },
+  {
+    id: 4,
+    image: 'карнавальная_ночь.png',
+    answers: [
+      { text: 'Карнавальная ночь', isCorrect: true },
+      { text: 'Чародеи', isCorrect: false },
+      { text: 'Гринч', isCorrect: false },
+      { text: 'Эльф', isCorrect: false },
+    ],
+  },
+  {
+    id: 5,
+    image: 'морозко.png',
+    answers: [
+      { text: 'Морозко', isCorrect: true },
+      { text: 'Ирония судьбы', isCorrect: false },
+      { text: 'Один дома', isCorrect: false },
+      { text: 'Ёлки', isCorrect: false },
+    ],
+  },
+  {
+    id: 6,
+    image: 'один_дома.png',
+    answers: [
+      { text: 'Один дома', isCorrect: true },
+      { text: 'Отпуск по обмену', isCorrect: false },
+      { text: 'Гринч', isCorrect: false },
+      { text: 'Карнавальная ночь', isCorrect: false },
+    ],
+  },
+  {
+    id: 7,
+    image: 'операция_с_новым_годом.png',
+    answers: [
+      { text: 'Операция «С Новым годом»', isCorrect: true },
+      { text: 'Ёлки', isCorrect: false },
+      { text: 'Морозко', isCorrect: false },
+      { text: 'Эльф', isCorrect: false },
+    ],
+  },
+  {
+    id: 8,
+    image: 'отпуск_по_обмену.png',
+    answers: [
+      { text: 'Отпуск по обмену', isCorrect: true },
+      { text: 'Один дома', isCorrect: false },
+      { text: 'Ирония судьбы', isCorrect: false },
+      { text: 'Чародеи', isCorrect: false },
+    ],
+  },
+  {
+    id: 9,
+    image: 'чародеи.png',
+    answers: [
+      { text: 'Чародеи', isCorrect: true },
+      { text: 'Карнавальная ночь', isCorrect: false },
+      { text: 'Гринч', isCorrect: false },
+      { text: 'Операция «С Новым годом»', isCorrect: false },
+    ],
+  },
+  {
+    id: 10,
+    image: 'эльф.png',
+    answers: [
+      { text: 'Эльф', isCorrect: true },
+      { text: 'Один дома', isCorrect: false },
+      { text: 'Отпуск по обмену', isCorrect: false },
+      { text: 'Морозко', isCorrect: false },
     ],
   },
 ]
