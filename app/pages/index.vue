@@ -67,7 +67,7 @@ function onAdminClick() {
 .home__bg {
   position: absolute;
   inset: 0;
-  background: url('/images/home-bg.png') center / cover no-repeat;
+  background: url('/images/home-bg-2.png') center / cover no-repeat;
   background-color: #33230f;
   filter: brightness(0.75);
   transform: scale(1.03);

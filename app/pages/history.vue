@@ -1,64 +1,129 @@
 <!-- app/pages/history.vue -->
 <script setup lang="ts">
-import { useAssets, type AssetCategory } from '~/composables/useAssets'
+import AssetSlider from '~/components/story/AssetSlider.vue'
+import ShopModal from '~/components/story/ShopModal.vue'
+import { useAssets } from '~/composables/useAssets'
 import { useGameState } from '~/composables/useGameState'
 import { useQuestsConfig } from '~/composables/useQuestsConfig'
 
 const router = useRouter()
 const { fulfilledQuests, coinsEarned } = useGameState()
 const { quests } = useQuestsConfig()
-const { categories, getByCategory, ownedAssets, saveCharacterAssets, getCharacterAssets } =
-  useAssets()
+const {
+  ownedAssets,
+  getOutfitsByCharacter,
+  getBackgrounds,
+  getStickers,
+  saveCharacterAssets,
+  getCharacterAssets,
+} = useAssets()
 
-/* ---------- Персонажи (те же три, что везде) ---------- */
+const baseURL = useRuntimeConfig().app.baseURL
+function assetUrl(path: string) {
+  return `${baseURL}${path}`
+}
+
+/* ---------- Персонажи ---------- */
 const characters = [
-  { id: 1, name: 'Снеговик', avatar: '⛄' },
-  { id: 2, name: 'Эльф', avatar: '🧝' },
-  { id: 3, name: 'Олень', avatar: '🦌' },
+  {
+    id: 1,
+    name: 'Игрок 1',
+    avatar: 'images/history/characters/avatars/1.png',
+  },
+  {
+    id: 2,
+    name: 'Игрок 2',
+    avatar: 'images/history/characters/avatars/2.png',
+  },
+  {
+    id: 3,
+    name: 'Игрок 3',
+    avatar: 'images/history/characters/avatars/3.png',
+  },
 ]
 
 const activeCharacterId = ref(1)
-const activeCategory = ref<AssetCategory>('hat')
 
-/* ---------- Выбранные ассеты текущего персонажа ---------- */
-const selectedByCategory = reactive<Record<AssetCategory, number | null>>({
-  hat: null,
-  hair: null,
-  costume: null,
-  hand: null,
-  face: null,
-  bg: null,
-  text: null,
+/* ---------- Выбор ассетов ---------- */
+const selectedOutfitByCharacter = reactive<Record<number, number | null>>({
+  1: null,
+  2: null,
+  3: null,
 })
+const selectedBackgroundId = ref<number | null>(null)
+const selectedStickerId = ref<number | null>(null)
 
-/* При переключении персонажа — подгружаем его сохранённый лук */
+/* При загрузке/переключении персонажа — подтягиваем сохранённый наряд */
 watch(
   activeCharacterId,
   (id) => {
     const saved = getCharacterAssets(id)
-    for (const cat of categories) {
-      const asset = getByCategory(cat.key).find((a) => saved.includes(a.id))
-      selectedByCategory[cat.key] = asset?.id ?? null
-    }
+    const outfits = getOutfitsByCharacter(id)
+    const savedOutfit = outfits.find((a) => saved.includes(a.id))
+    selectedOutfitByCharacter[id] = savedOutfit?.id ?? outfits[0]?.id ?? null
   },
   { immediate: true },
 )
 
-/* При смене категории — показываем выбранный ассет из категории */
-const currentCategoryAssets = computed(() => getByCategory(activeCategory.value))
-const currentSelectedId = computed({
-  get: () => selectedByCategory[activeCategory.value],
+/* Дефолтные фон и стикер при старте */
+onMounted(() => {
+  const bg = getBackgrounds()[0]
+  if (bg) selectedBackgroundId.value = bg.id
+  const st = getStickers()[0]
+  if (st) selectedStickerId.value = st.id
+})
+
+/* Текущий список нарядов для слайдера */
+const currentOutfits = computed(() => getOutfitsByCharacter(activeCharacterId.value))
+
+/* Выбранный наряд текущего персонажа (для v-model слайдера) */
+const currentOutfitId = computed({
+  get: () => selectedOutfitByCharacter[activeCharacterId.value] ?? null,
   set: (v) => {
-    selectedByCategory[activeCategory.value] = v
+    selectedOutfitByCharacter[activeCharacterId.value] = v
   },
 })
+
+/* Текущий наряд как Asset (чтобы показать картинку превью) */
+const currentOutfit = computed(() => {
+  const id = selectedOutfitByCharacter[activeCharacterId.value]
+  return currentOutfits.value.find((a) => a.id === id) ?? currentOutfits.value[0] ?? null
+})
+
+/* Текущий фон / стикер как Asset */
+const currentBackground = computed(() => {
+  return (
+    getBackgrounds().find((a) => a.id === selectedBackgroundId.value) ?? getBackgrounds()[0] ?? null
+  )
+})
+const currentSticker = computed(() => {
+  return getStickers().find((a) => a.id === selectedStickerId.value) ?? getStickers()[0] ?? null
+})
+
+/* ---------- Нижние переключатели фона и стикера ---------- */
+function nextBackground() {
+  const list = getBackgrounds().filter((a) => ownedAssets.value.includes(a.id))
+  if (!list.length) return
+  const idx = list.findIndex((a) => a.id === selectedBackgroundId.value)
+  selectedBackgroundId.value = list[(idx + 1) % list.length]!.id
+}
+
+function nextSticker() {
+  const list = getStickers().filter((a) => ownedAssets.value.includes(a.id))
+  if (!list.length) return
+  const idx = list.findIndex((a) => a.id === selectedStickerId.value)
+  selectedStickerId.value = list[(idx + 1) % list.length]!.id
+}
 
 /* ---------- Сохранение ---------- */
 const savedToast = ref(false)
 function saveCharacter() {
-  const ids = categories
-    .map((c) => selectedByCategory[c.key])
-    .filter((id): id is number => id !== null)
+  const outfitId = selectedOutfitByCharacter[activeCharacterId.value]
+  const ids: number[] = []
+  if (outfitId) ids.push(outfitId)
+  if (selectedBackgroundId.value) ids.push(selectedBackgroundId.value)
+  if (selectedStickerId.value) ids.push(selectedStickerId.value)
+
   saveCharacterAssets(activeCharacterId.value, ids)
   savedToast.value = true
   setTimeout(() => (savedToast.value = false), 1500)
@@ -81,11 +146,6 @@ function goBack() {
 
 <template>
   <div class="history">
-    <GameHeader @back="goBack">
-      <template #right>
-        <button class="history__shop-btn" @click="shopVisible = true">🛒 Магазин</button>
-      </template>
-    </GameHeader>
     <!-- ВЕРХ -->
     <header class="history__header">
       <button class="history__back" @click="goBack">← Назад</button>
@@ -131,7 +191,7 @@ function goBack() {
           :class="{ 'history__char-btn--active': activeCharacterId === ch.id }"
           @click="activeCharacterId = ch.id"
         >
-          {{ ch.avatar }}
+          <img :src="assetUrl(ch.avatar)" :alt="ch.name" />
         </button>
       </div>
 
@@ -139,27 +199,50 @@ function goBack() {
       <div class="history__custom-body">
         <!-- Слева: персонаж в полный рост + сохранить -->
         <div class="history__preview">
-          <div class="history__preview-char">
-            {{ characters.find((c) => c.id === activeCharacterId)?.avatar }}
-          </div>
+          <!-- Фон -->
+          <img
+            v-if="currentBackground"
+            class="history__preview-bg"
+            :src="assetUrl(currentBackground.image)"
+            alt=""
+          />
+          <!-- Наряд -->
+          <img
+            v-if="currentOutfit"
+            class="history__preview-char"
+            :src="assetUrl(currentOutfit.image)"
+            :alt="currentOutfit.name"
+          />
+          <!-- Стикер -->
+          <img
+            v-if="currentSticker"
+            class="history__preview-sticker"
+            :src="assetUrl(currentSticker.image)"
+            alt=""
+          />
+
           <button class="history__save-btn" @click="saveCharacter">💾 Сохранить</button>
         </div>
 
-        <!-- По центру: вертикальное меню категорий -->
-        <div class="history__cat-menu">
-          <AssetCategoryMenu
-            v-model="activeCategory"
-            :categories="categories"
-            orientation="vertical"
+        <!-- Справа: вертикальный слайдер нарядов -->
+        <div class="history__outfits">
+          <div class="history__outfits-title">Наряд</div>
+          <AssetSlider
+            v-model:selected-id="currentOutfitId"
+            :assets="currentOutfits"
+            :owned-ids="ownedAssets"
           />
         </div>
+      </div>
 
-        <!-- Справа: вертикальный слайдер ассетов -->
-        <AssetSlider
-          v-model:selected-id="currentSelectedId"
-          :assets="currentCategoryAssets"
-          :owned-ids="ownedAssets"
-        />
+      <!-- Нижние кнопки Фон / Стикер -->
+      <div class="history__bottom-controls">
+        <button class="history__ctrl-btn" @click="nextBackground">
+          🖼 Фон: {{ currentBackground?.name ?? '—' }}
+        </button>
+        <button class="history__ctrl-btn" @click="nextSticker">
+          ⭐ Стикер: {{ currentSticker?.name ?? '—' }}
+        </button>
       </div>
     </section>
 
@@ -181,43 +264,9 @@ function goBack() {
             <!-- Три картинки персонажей -->
             <div class="final__chars">
               <div v-for="ch in characters" :key="ch.id" class="final__char">
-                {{ ch.avatar }}
+                <img :src="assetUrl(ch.avatar)" :alt="ch.name" />
               </div>
             </div>
-
-            <!-- Справа: выбор фона -->
-            <div class="final__bg-select">
-              <AssetCategoryMenu
-                :categories="[categories.find((c) => c.key === 'bg')!]"
-                model-value="bg"
-                orientation="vertical"
-                @update:model-value="() => {}"
-              />
-              <div class="final__bg-list">
-                <button
-                  v-for="a in getByCategory('bg')"
-                  :key="a.id"
-                  class="final__bg-item"
-                  :disabled="!ownedAssets.includes(a.id)"
-                  :class="{ 'final__bg-item--locked': !ownedAssets.includes(a.id) }"
-                >
-                  {{ a.icon }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Снизу: выбор текста -->
-          <div class="final__text-select">
-            <button
-              v-for="a in getByCategory('text')"
-              :key="a.id"
-              class="final__text-item"
-              :disabled="!ownedAssets.includes(a.id)"
-              :class="{ 'final__text-item--locked': !ownedAssets.includes(a.id) }"
-            >
-              {{ a.icon }} {{ a.name }}
-            </button>
           </div>
 
           <!-- Отправить на почту -->
@@ -237,7 +286,7 @@ function goBack() {
 <style scoped>
 .history {
   min-height: 100vh;
-  background: linear-gradient(180deg, #1b3a5c 0%, #2d5f8a 100%);
+  background: linear-gradient(180deg, #c9b88a 0%, #af9d6b 100%);
   color: #fff;
   padding: 24px 36px 48px;
   box-sizing: border-box;
@@ -259,7 +308,7 @@ function goBack() {
   font-weight: 800;
   cursor: pointer;
   background: rgba(255, 255, 255, 0.92);
-  color: #1b3a5c;
+  color: #8a6b2a;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   transition: transform 0.12s;
 }
@@ -333,16 +382,23 @@ function goBack() {
   margin-bottom: 24px;
 }
 .history__char-btn {
-  width: 64px;
-  height: 64px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.5);
   background: #fff;
-  font-size: 32px;
+  border: 4px solid transparent;
   cursor: pointer;
+  overflow: hidden;
+  padding: 0;
   transition:
     transform 0.12s,
     border-color 0.15s;
+}
+.history__char-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .history__char-btn:hover {
   transform: translateY(-3px);
@@ -353,7 +409,7 @@ function goBack() {
 
 .history__custom-body {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   gap: 24px;
   align-items: start;
 }
@@ -362,19 +418,41 @@ function goBack() {
   position: relative;
   min-height: 420px;
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 180px;
+  overflow: hidden;
+}
+.history__preview-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
 }
 .history__preview-char {
-  line-height: 1;
+  position: relative;
+  z-index: 1;
+  max-width: 70%;
+  max-height: 80%;
+  object-fit: contain;
+}
+.history__preview-sticker {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 2;
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
 }
 .history__save-btn {
   position: absolute;
   left: 16px;
   bottom: 16px;
+  z-index: 3;
   padding: 12px 20px;
   border-radius: 12px;
   border: none;
@@ -385,13 +463,44 @@ function goBack() {
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
-.history__save-btn:hover {
-  background: #b39048;
+
+.history__outfits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.history__outfits-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.history__cat-menu {
-  max-height: 420px;
-  overflow-y: auto;
+.history__bottom-controls {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 24px;
+}
+.history__ctrl-btn {
+  padding: 14px 24px;
+  border-radius: 14px;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #8a6b2a;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.12s,
+    background 0.15s;
+}
+.history__ctrl-btn:hover {
+  transform: translateY(-2px);
+  background: #fff;
 }
 
 /* TOAST */
@@ -467,59 +576,19 @@ function goBack() {
   align-items: center;
 }
 .final__char {
-  font-size: 160px;
-  line-height: 1;
+  width: 180px;
+  height: 220px;
   background: rgba(0, 0, 0, 0.06);
   border-radius: 16px;
-  padding: 16px;
-}
-.final__bg-select {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.final__bg-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 260px;
-  overflow-y: auto;
-}
-.final__bg-item {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  background: #fff;
-  font-size: 28px;
-  cursor: pointer;
-}
-.final__bg-item--locked {
-  filter: grayscale(1);
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.final__text-select {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  margin-bottom: 24px;
+  overflow: hidden;
 }
-.final__text-item {
-  padding: 10px 18px;
-  border-radius: 12px;
-  border: none;
-  background: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.final__text-item--locked {
-  filter: grayscale(1);
-  opacity: 0.5;
-  cursor: not-allowed;
+.final__char img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .final__mail {
@@ -557,9 +626,6 @@ function goBack() {
   color: #fff;
   font-size: 22px;
   cursor: pointer;
-}
-.final__mail-btn:hover {
-  background: #b39048;
 }
 
 .modal-enter-active,

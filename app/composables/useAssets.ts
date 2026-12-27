@@ -1,91 +1,311 @@
+// composables/useAssets.ts
 import { useGameState } from './useGameState'
 
-// composables/useAssets.ts
-export type AssetCategory =
-  | 'hat' // головной убор
-  | 'hair' // волосы
-  | 'costume' // костюм
-  | 'hand' // что-то в руке
-  | 'face' // выражение лица
-  | 'bg' // задний фон
-  | 'text' // текст
+export type AssetCategory = 'outfit' | 'background' | 'sticker'
 
 export interface Asset {
   id: number
   category: AssetCategory
   name: string
   price: number
-  icon: string // эмодзи или путь к иконке
+  /** Путь относительно public/ (например 'images/history/...') */
+  image: string
+  /** Дополнительно: к какому персонажу относится наряд (1, 2, 3), иначе undefined */
+  ownerId?: number
 }
 
 export interface CategoryMeta {
   key: AssetCategory
   label: string
-  icon: string
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { key: 'hat', label: 'Головной убор', icon: '🎩' },
-  { key: 'hair', label: 'Волосы', icon: '💇' },
-  { key: 'costume', label: 'Костюм', icon: '👕' },
-  { key: 'hand', label: 'В руке', icon: '✋' },
-  { key: 'face', label: 'Выражение лица', icon: '😊' },
-  { key: 'bg', label: 'Задний фон', icon: '🖼️' },
-  { key: 'text', label: 'Текст', icon: '✍️' },
+  { key: 'outfit', label: 'Наряд' },
+  { key: 'background', label: 'Фон' },
+  { key: 'sticker', label: 'Стикер' },
 ]
 
-/**
- * Каталог ассетов. id идут по порядку категорий:
- * hat — 1..N, hair — N+1.., и т.д.
- */
-const ASSETS: Asset[] = [
-  // hat
-  { id: 1, category: 'hat', name: 'Колпак', price: 50, icon: '🎅' },
-  { id: 2, category: 'hat', name: 'Шапка-ушанка', price: 80, icon: '🧢' },
-  { id: 3, category: 'hat', name: 'Корона', price: 120, icon: '👑' },
-  { id: 4, category: 'hat', name: 'Венок', price: 60, icon: '🌿' },
-  // hair
-  { id: 5, category: 'hair', name: 'Кудри', price: 40, icon: '🦱' },
-  { id: 6, category: 'hair', name: 'Коса', price: 55, icon: '🪢' },
-  { id: 7, category: 'hair', name: 'Короткая', price: 30, icon: '💇' },
-  // costume
-  { id: 8, category: 'costume', name: 'Шуба', price: 100, icon: '🧥' },
-  { id: 9, category: 'costume', name: 'Свитер', price: 70, icon: '👕' },
-  { id: 10, category: 'costume', name: 'Костюм эльфа', price: 130, icon: '🧝' },
-  // hand
-  { id: 11, category: 'hand', name: 'Посох', price: 90, icon: '🪄' },
-  { id: 12, category: 'hand', name: 'Подарок', price: 45, icon: '🎁' },
-  { id: 13, category: 'hand', name: 'Фонарик', price: 35, icon: '🔦' },
-  // face
-  { id: 14, category: 'face', name: 'Улыбка', price: 20, icon: '😄' },
-  { id: 15, category: 'face', name: 'Хитрый прищур', price: 25, icon: '😏' },
-  { id: 16, category: 'face', name: 'Изумление', price: 25, icon: '😮' },
-  // bg
-  { id: 17, category: 'bg', name: 'Зимний лес', price: 150, icon: '🌲' },
-  { id: 18, category: 'bg', name: 'Камин', price: 140, icon: '🔥' },
-  { id: 19, category: 'bg', name: 'Снежная ночь', price: 160, icon: '🌌' },
-  { id: 20, category: 'bg', name: 'Улица', price: 110, icon: '🏙️' },
-  // text
-  { id: 21, category: 'text', name: 'С Рождеством!', price: 60, icon: '🎄' },
-  { id: 22, category: 'text', name: 'С Новым годом!', price: 60, icon: '🎆' },
-  { id: 23, category: 'text', name: 'Волшебства!', price: 50, icon: '✨' },
+/* ---------- Наряды (ownerId = id персонажа) ---------- */
+const OUTFITS_BY_CHARACTER: Record<number, Asset[]> = {
+  1: [
+    {
+      id: 1,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'По умолчанию',
+      price: 0,
+      image: 'images/history/characters/1/default.png',
+    },
+    {
+      id: 2,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'Русский стиль',
+      price: 50,
+      image: 'images/history/characters/1/russian_style.png',
+    },
+    {
+      id: 3,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'Огонь',
+      price: 70,
+      image: 'images/history/characters/1/fire.png',
+    },
+    {
+      id: 4,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'Синий/серебро',
+      price: 80,
+      image: 'images/history/characters/1/blue_silver.png',
+    },
+    {
+      id: 5,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'Новый год',
+      price: 60,
+      image: 'images/history/characters/1/new_year.png',
+    },
+    {
+      id: 6,
+      category: 'outfit',
+      ownerId: 1,
+      name: 'Щелкунчик',
+      price: 90,
+      image: 'images/history/characters/1/nutsknacker.png',
+    },
+  ],
+  2: [
+    {
+      id: 7,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'По умолчанию',
+      price: 0,
+      image: 'images/history/characters/2/default.png',
+    },
+    {
+      id: 8,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'Русский стиль',
+      price: 50,
+      image: 'images/history/characters/2/russian_style.png',
+    },
+    {
+      id: 9,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'Огонь',
+      price: 70,
+      image: 'images/history/characters/2/fire.png',
+    },
+    {
+      id: 10,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'Синий/серебро',
+      price: 80,
+      image: 'images/history/characters/2/blue_silver.png',
+    },
+    {
+      id: 11,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'Новый год',
+      price: 60,
+      image: 'images/history/characters/2/new_year.png',
+    },
+    {
+      id: 12,
+      category: 'outfit',
+      ownerId: 2,
+      name: 'Щелкунчик',
+      price: 90,
+      image: 'images/history/characters/2/nutsknacker.png',
+    },
+  ],
+  3: [
+    {
+      id: 13,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'По умолчанию',
+      price: 0,
+      image: 'images/history/characters/3/default.png',
+    },
+    {
+      id: 14,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'Русский стиль',
+      price: 50,
+      image: 'images/history/characters/3/russian_style.png',
+    },
+    {
+      id: 15,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'Огонь',
+      price: 70,
+      image: 'images/history/characters/3/fire.png',
+    },
+    {
+      id: 16,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'Синий/серебро',
+      price: 80,
+      image: 'images/history/characters/3/blue_silver.png',
+    },
+    {
+      id: 17,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'Новый год',
+      price: 60,
+      image: 'images/history/characters/3/new_year.png',
+    },
+    {
+      id: 18,
+      category: 'outfit',
+      ownerId: 3,
+      name: 'Щелкунчик',
+      price: 90,
+      image: 'images/history/characters/3/nutsknacker.png',
+    },
+  ],
+}
+
+/* ---------- Фоны ---------- */
+const BACKGROUNDS: Asset[] = [
+  {
+    id: 101,
+    category: 'background',
+    name: 'Дед Мороз',
+    price: 0,
+    image: 'images/history/backgrounds/ded_moroz.png',
+  },
+  {
+    id: 102,
+    category: 'background',
+    name: 'Москва',
+    price: 50,
+    image: 'images/history/backgrounds/moscow.png',
+  },
+  {
+    id: 103,
+    category: 'background',
+    name: 'Красная площадь',
+    price: 60,
+    image: 'images/history/backgrounds/red_square.png',
+  },
+  {
+    id: 104,
+    category: 'background',
+    name: 'Самара',
+    price: 70,
+    image: 'images/history/backgrounds/samara.png',
+  },
 ]
 
-const DEFAULT_UNLOCKED = [1, 5, 8, 11, 14, 17, 21] // стартовые бесплатные по одному из категории
+/* ---------- Стикеры ---------- */
+const STICKERS: Asset[] = [
+  {
+    id: 201,
+    category: 'sticker',
+    name: 'Синий/серебро номер',
+    price: 0,
+    image: 'images/history/stickers/blue_silver_number.png',
+  },
+  {
+    id: 202,
+    category: 'sticker',
+    name: 'Синий/серебро',
+    price: 40,
+    image: 'images/history/stickers/blue_silver.png',
+  },
+  {
+    id: 203,
+    category: 'sticker',
+    name: 'Золото номер',
+    price: 50,
+    image: 'images/history/stickers/gold_number.png',
+  },
+  {
+    id: 204,
+    category: 'sticker',
+    name: 'Золото',
+    price: 40,
+    image: 'images/history/stickers/gold.png',
+  },
+  {
+    id: 205,
+    category: 'sticker',
+    name: 'Красный номер',
+    price: 50,
+    image: 'images/history/stickers/red_number.png',
+  },
+  {
+    id: 206,
+    category: 'sticker',
+    name: 'Красный',
+    price: 40,
+    image: 'images/history/stickers/red.png',
+  },
+  {
+    id: 207,
+    category: 'sticker',
+    name: 'Русский стиль',
+    price: 60,
+    image: 'images/history/stickers/russian_style.png',
+  },
+]
+
+/** Все ассеты одним списком */
+const ASSETS: Asset[] = [...Object.values(OUTFITS_BY_CHARACTER).flat(), ...BACKGROUNDS, ...STICKERS]
+
+/** Дефолтные бесплатные ассеты (по одному из каждой категории/персонажа) */
+const DEFAULT_UNLOCKED = [
+  1,
+  7,
+  13, // outfit по умолчанию для каждого персонажа
+  101, // фон по умолчанию
+  201, // стикер по умолчанию
+]
 
 export function useAssets() {
   const { coinsEarned } = useGameState()
 
-  /** Купленные/доступные ассеты (id) */
   const ownedAssets = useState<number[]>('ownedAssets', () => [...DEFAULT_UNLOCKED])
-
-  /** Сохранённые луки персонажей: { [characterId]: number[] } */
   const characterAssets = useState<Record<number, number[]>>('characterAssets', () => ({}))
 
   const allAssets = computed(() => ASSETS)
 
-  function getByCategory(category: AssetCategory) {
-    return ASSETS.filter((a) => a.category === category)
+  /** Наряды конкретного персонажа */
+  function getOutfitsByCharacter(characterId: number): Asset[] {
+    return OUTFITS_BY_CHARACTER[characterId] ?? []
+  }
+
+  function getBackgrounds(): Asset[] {
+    return BACKGROUNDS
+  }
+
+  function getStickers(): Asset[] {
+    return STICKERS
+  }
+
+  /** Универсальный геттер по категории (для обратной совместимости) */
+  function getByCategory(category: AssetCategory, characterId?: number): Asset[] {
+    if (category === 'outfit') {
+      return characterId
+        ? getOutfitsByCharacter(characterId)
+        : Object.values(OUTFITS_BY_CHARACTER).flat()
+    }
+    if (category === 'background') return getBackgrounds()
+    return getStickers()
   }
 
   function isOwned(id: number) {
@@ -120,6 +340,9 @@ export function useAssets() {
     categories: CATEGORIES,
     ownedAssets,
     characterAssets,
+    getOutfitsByCharacter,
+    getBackgrounds,
+    getStickers,
     getByCategory,
     isOwned,
     canAfford,

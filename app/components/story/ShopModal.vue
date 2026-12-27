@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import { useAssets, type Asset, type AssetCategory } from '~/composables/useAssets'
 import { useGameState } from '~/composables/useGameState'
+import AssetCard from './AssetCard.vue'
+import AssetCategoryMenu from './AssetCategoryMenu.vue'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ close: [] }>()

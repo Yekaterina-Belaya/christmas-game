@@ -18,19 +18,18 @@ export default defineNuxtConfig({
     pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'en' },
-      title: 'Fig & Fir | A very merry Christmas quiz',
+      title: 'Новогодняя история',
       meta: [
         {
           name: 'description',
-          content:
-            'A cosy Christmas trivia quiz from Fig & Fir. Eight festive questions, instant answers and a scorecard to share. No sign-up required.',
+          content: 'Новогодние загадки, игры и квесты',
         },
         { name: 'theme-color', content: '#f8f2e6' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:title', content: 'Fig & Fir | A very merry Christmas quiz' },
+        { property: 'og:title', content: 'Новогодняя история' },
         {
           property: 'og:description',
-          content: 'Eight festive questions, instant answers and a scorecard to share.',
+          content: 'Новогодние загадки, игры и квесты',
         },
         { name: 'twitter:card', content: 'summary_large_image' },
       ],
