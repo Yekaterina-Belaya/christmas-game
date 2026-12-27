@@ -26,13 +26,16 @@ const fieldRef = ref<HTMLElement | null>(null)
 
 const bankX = ref(0.5) // центр банки (0..1)
 const bankSpeedMul = ref(1) // множитель скорости (мята/перец)
-const bankFrozenUntil = ref(0) // timestamp, до которого банка стоит
-const doubleUntil = ref(0) // timestamp двойного счёта (кисточка)
+const bankFrozenUntil = ref(0) // timestamp (Date.now()), до которого банка стоит
+const doubleUntil = ref(0) // timestamp (Date.now()) двойного счёта (кисточка)
 const cookies = ref(0)
 const items = ref<Item[]>([])
 const timeLeftMs = ref(GAME_DURATION_MS)
 const isRunning = ref(false)
 const cursorSide = ref(0) // -1 влево, +1 вправо, 0 = центр
+
+/** Реактивное «сейчас» для корректного пересчёта isFrozen / isDouble */
+const nowTick = ref(Date.now())
 
 let itemId = 0
 let lastSpawnAt = 0
@@ -81,7 +84,12 @@ function spawnItem() {
 function gameLoop(now: number) {
   if (!isRunning.value) return
 
-  const dt = Math.min((now - lastFrameAt) / 1000, 0.05) // сек, cap на лаг
+  // Единая шкала времени для бафов/дебафов — Date.now()
+  const nowMs = Date.now()
+  nowTick.value = nowMs
+
+  // dt считаем по performance.now() (raf), это стабильно для анимации
+  const dt = Math.min((now - lastFrameAt) / 1000, 0.05)
   lastFrameAt = now
 
   // Таймер
@@ -91,8 +99,8 @@ function gameLoop(now: number) {
     return
   }
 
-  // Движение банки
-  if (now > bankFrozenUntil.value && cursorSide.value !== 0) {
+  // Движение банки (сравнение с bankFrozenUntil в шкале Date.now())
+  if (nowMs > bankFrozenUntil.value && cursorSide.value !== 0) {
     bankX.value += cursorSide.value * BASE_BANK_SPEED * bankSpeedMul.value * dt
     bankX.value = Math.max(BANK_MIN_X, Math.min(BANK_MAX_X, bankX.value))
   }
@@ -127,9 +135,11 @@ function gameLoop(now: number) {
 }
 
 function handleCatch(item: Item) {
+  const nowMs = Date.now()
+
   switch (item.type) {
     case 'cookie': {
-      const gained = Date.now() < doubleUntil.value ? 2 : 1
+      const gained = nowMs < doubleUntil.value ? 2 : 1
       cookies.value += gained
       break
     }
@@ -137,7 +147,7 @@ function handleCatch(item: Item) {
       bankSpeedMul.value = 0.6
       break
     case 'brush':
-      doubleUntil.value = Date.now() + 8000 // 8 секунд двойного счёта
+      doubleUntil.value = nowMs + 8000 // 8 секунд двойного счёта
       break
     case 'mouse':
       cookies.value = Math.max(0, cookies.value - 10)
@@ -146,7 +156,7 @@ function handleCatch(item: Item) {
       bankSpeedMul.value = 1.8
       break
     case 'icicle':
-      bankFrozenUntil.value = Date.now() + 2000 // 2 секунды фриз
+      bankFrozenUntil.value = nowMs + 2000 // 2 секунды фриз
       break
   }
 }
@@ -179,9 +189,14 @@ function startGame() {
   bankFrozenUntil.value = 0
   doubleUntil.value = 0
   timeLeftMs.value = GAME_DURATION_MS
+
+  nowTick.value = Date.now()
   isRunning.value = true
-  lastSpawnAt = performance.now()
-  lastFrameAt = performance.now()
+
+  const nowPerf = performance.now()
+  lastSpawnAt = nowPerf
+  lastFrameAt = nowPerf
+
   if (loopStarted) cancelAnimationFrame(rafId)
   loopStarted = true
   rafId = requestAnimationFrame(gameLoop)
@@ -199,6 +214,10 @@ function endGame() {
   cancelAnimationFrame(rafId)
   if (endTimeout) clearTimeout(endTimeout)
   cursorSide.value = 0
+  bankFrozenUntil.value = 0
+  doubleUntil.value = 0
+  bankSpeedMul.value = 1
+  nowTick.value = Date.now()
   emit('finish', {
     success: cookies.value >= TARGET_COOKIES,
     cookies: cookies.value,
@@ -209,13 +228,13 @@ function stopGame() {
   isRunning.value = false
   cancelAnimationFrame(rafId)
   if (endTimeout) clearTimeout(endTimeout)
+  bankFrozenUntil.value = 0
+  doubleUntil.value = 0
+  bankSpeedMul.value = 1
+  nowTick.value = Date.now()
 }
 
 defineExpose({ startGame, stopGame })
-
-// onMounted(() => {
-//   startGame()
-// })
 
 onBeforeUnmount(() => {
   stopGame()
@@ -229,8 +248,8 @@ const timeLeftStr = computed(() => {
   return `${m}:${String(sec).padStart(2, '0')}`
 })
 
-const isFrozen = computed(() => Date.now() < bankFrozenUntil.value)
-const isDouble = computed(() => Date.now() < doubleUntil.value)
+const isFrozen = computed(() => nowTick.value < bankFrozenUntil.value)
+const isDouble = computed(() => nowTick.value < doubleUntil.value)
 
 const ITEM_EMOJI: Record<Item['type'], string> = {
   cookie: '🍪',
@@ -292,6 +311,7 @@ watch(cookies, (v) => emit('cookiesChange', v))
         </div>
       </div>
     </Transition>
+
     <!-- HUD -->
     <div class="hud">
       <div class="hud__item">
@@ -444,10 +464,17 @@ watch(cookies, (v) => emit('cookiesChange', v))
   width: 70px;
 }
 
-.bank--frozen .bank__jar {
-  filter: drop-shadow(0 0 18px #9fdcff) hue-rotate(160deg);
+.bank-icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: filter 0.2s ease;
 }
-.bank--double .bank__jar {
+
+.bank--frozen .bank-icon {
+  filter: drop-shadow(0 0 18px #9fdcff) hue-rotate(160deg) brightness(1.1);
+}
+.bank--double .bank-icon {
   filter: drop-shadow(0 0 18px #7dff9b);
 }
 

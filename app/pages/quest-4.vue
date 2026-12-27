@@ -8,7 +8,7 @@ import { MOVIE_QUESTIONS } from '~/data/results'
 const QUEST_ID = 4
 const REWARD_PER_CORRECT = 10
 const ANSWER_HIGHLIGHT_MS = 900
-const REQUIRED_CORRECT = 1
+const REQUIRED_CORRECT = 5
 
 const { fulfillQuest } = useGameState()
 const router = useRouter()

@@ -403,20 +403,20 @@ export const MOVIE_QUESTIONS: MovieQuestion[] = [
     id: 2,
     image: 'елки.png',
     answers: [
-      { text: 'Ёлки', isCorrect: true },
-      { text: 'Ирония судьбы', isCorrect: false },
+      { text: 'Ирония судьбы 2', isCorrect: false },
       { text: 'Операция «С Новым годом»', isCorrect: false },
-      { text: 'Карнавальная ночь', isCorrect: false },
+      { text: 'Тариф «Новогодний»', isCorrect: false },
+      { text: 'Ёлки', isCorrect: true },
     ],
   },
   {
     id: 3,
     image: 'ирония_судьбы.png',
     answers: [
+      { text: 'Зигзаг удачи', isCorrect: false },
+      { text: 'Служебный роман', isCorrect: false },
       { text: 'Ирония судьбы, или С лёгким паром!', isCorrect: true },
-      { text: 'Отпуск по обмену', isCorrect: false },
-      { text: 'Ёлки', isCorrect: false },
-      { text: 'Морозко', isCorrect: false },
+      { text: 'Гроссмейстер', isCorrect: false },
     ],
   },
   {
@@ -425,28 +425,28 @@ export const MOVIE_QUESTIONS: MovieQuestion[] = [
     answers: [
       { text: 'Карнавальная ночь', isCorrect: true },
       { text: 'Чародеи', isCorrect: false },
-      { text: 'Гринч', isCorrect: false },
-      { text: 'Эльф', isCorrect: false },
+      { text: 'Три орешка для Золушки', isCorrect: false },
+      { text: 'Новогодние приключения Маши и Вити', isCorrect: false },
     ],
   },
   {
     id: 5,
     image: 'морозко.png',
     answers: [
+      { text: 'Руслан и Людмила', isCorrect: false },
+      { text: 'Снежная королева', isCorrect: false },
       { text: 'Морозко', isCorrect: true },
-      { text: 'Ирония судьбы', isCorrect: false },
-      { text: 'Один дома', isCorrect: false },
-      { text: 'Ёлки', isCorrect: false },
+      { text: 'Вечера на хуторе близ Диканьки', isCorrect: false },
     ],
   },
   {
     id: 6,
     image: 'один_дома.png',
     answers: [
-      { text: 'Один дома', isCorrect: true },
-      { text: 'Отпуск по обмену', isCorrect: false },
+      { text: 'Я и моя тень', isCorrect: false },
       { text: 'Гринч', isCorrect: false },
-      { text: 'Карнавальная ночь', isCorrect: false },
+      { text: 'Эльф', isCorrect: false },
+      { text: 'Один дома', isCorrect: true },
     ],
   },
   {
@@ -455,18 +455,18 @@ export const MOVIE_QUESTIONS: MovieQuestion[] = [
     answers: [
       { text: 'Операция «С Новым годом»', isCorrect: true },
       { text: 'Ёлки', isCorrect: false },
-      { text: 'Морозко', isCorrect: false },
-      { text: 'Эльф', isCorrect: false },
+      { text: 'Ирония судьбы 2', isCorrect: false },
+      { text: 'Глухарь', isCorrect: false },
     ],
   },
   {
     id: 8,
     image: 'отпуск_по_обмену.png',
     answers: [
+      { text: 'Замерзшая в Майами', isCorrect: false },
       { text: 'Отпуск по обмену', isCorrect: true },
-      { text: 'Один дома', isCorrect: false },
-      { text: 'Ирония судьбы', isCorrect: false },
-      { text: 'Чародеи', isCorrect: false },
+      { text: 'Рождественские каникулы', isCorrect: false },
+      { text: 'Пережить Рождество', isCorrect: false },
     ],
   },
   {
@@ -475,8 +475,8 @@ export const MOVIE_QUESTIONS: MovieQuestion[] = [
     answers: [
       { text: 'Чародеи', isCorrect: true },
       { text: 'Карнавальная ночь', isCorrect: false },
-      { text: 'Гринч', isCorrect: false },
-      { text: 'Операция «С Новым годом»', isCorrect: false },
+      { text: 'Три орешка для Золушки', isCorrect: false },
+      { text: 'Бриллиантовая рука', isCorrect: false },
     ],
   },
   {
@@ -485,8 +485,8 @@ export const MOVIE_QUESTIONS: MovieQuestion[] = [
     answers: [
       { text: 'Эльф', isCorrect: true },
       { text: 'Один дома', isCorrect: false },
-      { text: 'Отпуск по обмену', isCorrect: false },
-      { text: 'Морозко', isCorrect: false },
+      { text: 'Чарли и шоколадная фабрика', isCorrect: false },
+      { text: 'Кудряшка Сью', isCorrect: false },
     ],
   },
 ]
