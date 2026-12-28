@@ -6,7 +6,6 @@ import type { MovieAnswer } from '~/data/quiz'
 import { MOVIE_QUESTIONS } from '~/data/results'
 
 const QUEST_ID = 4
-const REWARD_PER_CORRECT = 10
 const ANSWER_HIGHLIGHT_MS = 900
 const REQUIRED_CORRECT = 5
 
@@ -72,7 +71,7 @@ function finishGame() {
     popupVariant.value = 'success'
     popupTitle.value = 'Успех!'
     popupSubtitle.value = `Угадано фильмов: ${correctCount.value} из ${MOVIE_QUESTIONS.length}. Квест выполнен!`
-    fulfillQuest(QUEST_ID, correctCount.value * REWARD_PER_CORRECT)
+    fulfillQuest(QUEST_ID)
   } else {
     popupVariant.value = 'fail'
     popupTitle.value = 'Попробуйте ещё раз'
