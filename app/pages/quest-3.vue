@@ -19,7 +19,6 @@ const nextRoute = computed(() => {
 
 /* ---------- Настройки ---------- */
 const PASS_THRESHOLD = 0.6
-const REWARD_COINS = 30
 const QUEST_ID = 3
 const ANSWER_HIGHLIGHT_MS = 900
 
@@ -169,7 +168,7 @@ function finishQuest() {
   popupSubtitle.value = 'Все три части пройдены! Квест выполнен.'
   popupVisible.value = true
 
-  fulfillQuest(QUEST_ID, REWARD_COINS)
+  fulfillQuest(QUEST_ID)
 }
 
 function showFailPopup() {

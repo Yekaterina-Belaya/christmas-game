@@ -1,17 +1,14 @@
-<!-- components/ShopModal.vue -->
 <script setup lang="ts">
 import { useAssets, type Asset, type AssetCategory } from '~/composables/useAssets'
-import { useGameState } from '~/composables/useGameState'
 import AssetCard from './AssetCard.vue'
 import AssetCategoryMenu from './AssetCategoryMenu.vue'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
-const { coinsEarned } = useGameState()
 const { categories, getByCategory, isOwned, canAfford, buy } = useAssets()
 
-const activeCategory = ref<AssetCategory>('hat')
+const activeCategory = ref<AssetCategory>('outfit')
 const page = ref(0)
 const PAGE_SIZE = 9
 
@@ -43,10 +40,6 @@ function onBuy(asset: Asset) {
     <div v-if="props.visible" class="shop-overlay" @click.self="emit('close')">
       <div class="shop">
         <button class="shop__close" @click="emit('close')">✕</button>
-
-        <div class="shop__balance">
-          Баланс: <b>🪙 {{ coinsEarned }}</b>
-        </div>
 
         <AssetCategoryMenu
           v-model="activeCategory"

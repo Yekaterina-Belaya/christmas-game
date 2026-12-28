@@ -1,6 +1,6 @@
 <!-- components/BuffIcon.vue -->
 <script setup lang="ts">
-export type BuffType = 'hat' | 'snowflake' | 'ball' | 'cookie' | 'key' | 'coin' | 'clover'
+export type BuffType = 'hat' | 'snowflake' | 'ball' | 'cookie' | 'key' | 'clover'
 
 const props = defineProps<{
   type: BuffType
@@ -13,7 +13,6 @@ const BUFF_META: Record<BuffType, { icon: string; name: string; desc: string }> 
   ball: { icon: '🔮', name: 'Волшебный шар', desc: 'Возможность посмотреть подсказку' },
   cookie: { icon: '🍪', name: 'Печенька', desc: 'Печенька' },
   key: { icon: '🔑', name: 'Ключ', desc: 'Ключ' },
-  coin: { icon: '🪙', name: 'Монеты', desc: 'Монеты' },
   clover: { icon: '🍀', name: 'Клевер', desc: 'Удача: один неправильный ответ будет прощён' },
 }
 

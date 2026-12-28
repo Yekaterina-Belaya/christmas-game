@@ -1,4 +1,4 @@
-<!-- components/AssetSlider.vue -->
+<!-- components/story/AssetSlider.vue -->
 <script setup lang="ts">
 import type { Asset } from '~/composables/useAssets'
 
@@ -8,10 +8,12 @@ const props = withDefaults(
     ownedIds: number[]
     selectedId?: number | null
     pageSize?: number
+    baseUrl?: string
   }>(),
   {
     pageSize: 3,
     selectedId: null,
+    baseUrl: '/',
   },
 )
 
@@ -50,6 +52,11 @@ function select(asset: Asset) {
   if (!isOwned(asset.id)) return
   emit('update:selectedId', asset.id === props.selectedId ? null : asset.id)
 }
+
+function assetUrl(path: string) {
+  const clean = path.replace(/^\.\//, '')
+  return `${props.baseUrl}${clean}`
+}
 </script>
 
 <template>
@@ -69,7 +76,7 @@ function select(asset: Asset) {
         :title="isOwned(asset.id) ? asset.name : 'Не разблокировано'"
         @click="select(asset)"
       >
-        <span class="slider__icon">{{ asset.icon }}</span>
+        <img class="slider__icon" :src="assetUrl(asset.icon)" :alt="asset.name" />
         <span v-if="!isOwned(asset.id)" class="slider__lock">🔒</span>
       </button>
     </div>
@@ -121,7 +128,6 @@ function select(asset: Asset) {
   border-radius: 14px;
   border: 3px solid transparent;
   background: #fff;
-  font-size: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,12 +136,14 @@ function select(asset: Asset) {
   transition:
     transform 0.12s,
     border-color 0.15s;
+  padding: 6px;
+  overflow: hidden;
 }
 .slider__item:hover:not(:disabled) {
   transform: translateY(-2px);
 }
 .slider__item--selected {
-  border-color: #b39048;
+  border-color: #3ba55d;
   background: #eaf9ef;
 }
 .slider__item--locked {
@@ -143,12 +151,22 @@ function select(asset: Asset) {
   cursor: not-allowed;
   opacity: 0.7;
 }
+
+.slider__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
 .slider__lock {
   position: absolute;
   top: 4px;
   right: 4px;
   font-size: 14px;
 }
+
 .slider__pages {
   font-size: 13px;
   font-weight: 700;

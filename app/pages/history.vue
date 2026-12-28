@@ -1,50 +1,32 @@
 <!-- app/pages/history.vue -->
 <script setup lang="ts">
 import AssetSlider from '~/components/story/AssetSlider.vue'
-import ShopModal from '~/components/story/ShopModal.vue'
 import { useAssets } from '~/composables/useAssets'
 import { useGameState } from '~/composables/useGameState'
 import { useQuestsConfig } from '~/composables/useQuestsConfig'
 
 const router = useRouter()
-const { fulfilledQuests, coinsEarned } = useGameState()
+const { fulfilledQuests } = useGameState()
 const { quests } = useQuestsConfig()
-const {
-  ownedAssets,
-  getOutfitsByCharacter,
-  getBackgrounds,
-  getStickers,
-  saveCharacterAssets,
-  getCharacterAssets,
-} = useAssets()
+const { ownedAssets, getOutfitsByCharacter, getBackgrounds, getStickers, getCharacterAssets } =
+  useAssets()
 
 const baseURL = useRuntimeConfig().app.baseURL
 function assetUrl(path: string) {
-  return `${baseURL}${path}`
+  const clean = path.replace(/^\.\//, '')
+  return `${baseURL}${clean}`
 }
 
 /* ---------- Персонажи ---------- */
 const characters = [
-  {
-    id: 1,
-    name: 'Игрок 1',
-    avatar: 'images/history/characters/avatars/1.png',
-  },
-  {
-    id: 2,
-    name: 'Игрок 2',
-    avatar: 'images/history/characters/avatars/2.png',
-  },
-  {
-    id: 3,
-    name: 'Игрок 3',
-    avatar: 'images/history/characters/avatars/3.png',
-  },
+  { id: 1, name: 'Игрок 1', avatar: 'images/history/characters/avatars/1.png' },
+  { id: 2, name: 'Игрок 2', avatar: 'images/history/characters/avatars/2.png' },
+  { id: 3, name: 'Игрок 3', avatar: 'images/history/characters/avatars/3.png' },
 ]
 
 const activeCharacterId = ref(1)
 
-/* ---------- Выбор ассетов ---------- */
+/* ---------- Выбранные ассеты ---------- */
 const selectedOutfitByCharacter = reactive<Record<number, number | null>>({
   1: null,
   2: null,
@@ -53,7 +35,7 @@ const selectedOutfitByCharacter = reactive<Record<number, number | null>>({
 const selectedBackgroundId = ref<number | null>(null)
 const selectedStickerId = ref<number | null>(null)
 
-/* При загрузке/переключении персонажа — подтягиваем сохранённый наряд */
+/* Подтягиваем сохранённый наряд персонажа */
 watch(
   activeCharacterId,
   (id) => {
@@ -65,7 +47,7 @@ watch(
   { immediate: true },
 )
 
-/* Дефолтные фон и стикер при старте */
+/* Дефолтные фон и стикер */
 onMounted(() => {
   const bg = getBackgrounds()[0]
   if (bg) selectedBackgroundId.value = bg.id
@@ -73,10 +55,9 @@ onMounted(() => {
   if (st) selectedStickerId.value = st.id
 })
 
-/* Текущий список нарядов для слайдера */
+/* Текущие списки */
 const currentOutfits = computed(() => getOutfitsByCharacter(activeCharacterId.value))
 
-/* Выбранный наряд текущего персонажа (для v-model слайдера) */
 const currentOutfitId = computed({
   get: () => selectedOutfitByCharacter[activeCharacterId.value] ?? null,
   set: (v) => {
@@ -84,53 +65,37 @@ const currentOutfitId = computed({
   },
 })
 
-/* Текущий наряд как Asset (чтобы показать картинку превью) */
-const currentOutfit = computed(() => {
-  const id = selectedOutfitByCharacter[activeCharacterId.value]
-  return currentOutfits.value.find((a) => a.id === id) ?? currentOutfits.value[0] ?? null
-})
-
-/* Текущий фон / стикер как Asset */
 const currentBackground = computed(() => {
-  return (
-    getBackgrounds().find((a) => a.id === selectedBackgroundId.value) ?? getBackgrounds()[0] ?? null
-  )
-})
-const currentSticker = computed(() => {
-  return getStickers().find((a) => a.id === selectedStickerId.value) ?? getStickers()[0] ?? null
+  const list = getBackgrounds()
+  return list.find((a) => a.id === selectedBackgroundId.value) ?? list[0] ?? null
 })
 
-/* ---------- Нижние переключатели фона и стикера ---------- */
+const currentSticker = computed(() => {
+  const list = getStickers()
+  return list.find((a) => a.id === selectedStickerId.value) ?? list[0] ?? null
+})
+
+/* Наряд каждого персонажа для превью-тройки */
+function outfitOfCharacter(id: number) {
+  const outfits = getOutfitsByCharacter(id)
+  const selectedId = selectedOutfitByCharacter[id]
+  return outfits.find((a) => a.id === selectedId) ?? outfits[0] ?? null
+}
+
+/* ---------- Переключение фона / стикера (по всем, т.к. всё доступно) ---------- */
 function nextBackground() {
-  const list = getBackgrounds().filter((a) => ownedAssets.value.includes(a.id))
+  const list = getBackgrounds()
   if (!list.length) return
   const idx = list.findIndex((a) => a.id === selectedBackgroundId.value)
   selectedBackgroundId.value = list[(idx + 1) % list.length]!.id
 }
 
 function nextSticker() {
-  const list = getStickers().filter((a) => ownedAssets.value.includes(a.id))
+  const list = getStickers()
   if (!list.length) return
   const idx = list.findIndex((a) => a.id === selectedStickerId.value)
   selectedStickerId.value = list[(idx + 1) % list.length]!.id
 }
-
-/* ---------- Сохранение ---------- */
-const savedToast = ref(false)
-function saveCharacter() {
-  const outfitId = selectedOutfitByCharacter[activeCharacterId.value]
-  const ids: number[] = []
-  if (outfitId) ids.push(outfitId)
-  if (selectedBackgroundId.value) ids.push(selectedBackgroundId.value)
-  if (selectedStickerId.value) ids.push(selectedStickerId.value)
-
-  saveCharacterAssets(activeCharacterId.value, ids)
-  savedToast.value = true
-  setTimeout(() => (savedToast.value = false), 1500)
-}
-
-/* ---------- Магазин ---------- */
-const shopVisible = ref(false)
 
 /* ---------- Финальное фото ---------- */
 const finalPhotoVisible = ref(false)
@@ -138,7 +103,6 @@ const allQuestsDone = computed(
   () => quests.length > 0 && quests.every((q) => fulfilledQuests.value.includes(q.id)),
 )
 
-/* ---------- Назад ---------- */
 function goBack() {
   router.push('/')
 }
@@ -149,7 +113,6 @@ function goBack() {
     <!-- ВЕРХ -->
     <header class="history__header">
       <button class="history__back" @click="goBack">← Назад</button>
-      <button class="history__shop-btn" @click="shopVisible = true">🛒 Магазин</button>
     </header>
 
     <!-- КРАТКАЯ ИНФОРМАЦИЯ -->
@@ -162,9 +125,6 @@ function goBack() {
         <p>
           Процент прохождения:
           <b>{{ Math.round((fulfilledQuests.length / Math.max(1, quests.length)) * 100) }}%</b>
-        </p>
-        <p>
-          Монет заработано: <b>🪙 {{ coinsEarned }}</b>
         </p>
       </div>
       <div class="history__info-right">
@@ -197,22 +157,33 @@ function goBack() {
 
       <!-- Основная область -->
       <div class="history__custom-body">
-        <!-- Слева: персонаж в полный рост + сохранить -->
+        <!-- Слева: превью трёх персонажей рядом -->
         <div class="history__preview">
-          <!-- Фон -->
+          <!-- Общий фон -->
           <img
             v-if="currentBackground"
             class="history__preview-bg"
             :src="assetUrl(currentBackground.image)"
             alt=""
           />
-          <!-- Наряд -->
-          <img
-            v-if="currentOutfit"
-            class="history__preview-char"
-            :src="assetUrl(currentOutfit.image)"
-            :alt="currentOutfit.name"
-          />
+
+          <!-- Тройка персонажей вплотную -->
+          <div class="history__preview-row">
+            <div
+              v-for="ch in characters"
+              :key="ch.id"
+              class="history__preview-slot"
+              :class="{ 'history__preview-slot--active': activeCharacterId === ch.id }"
+            >
+              <img
+                v-if="outfitOfCharacter(ch.id)"
+                class="history__preview-char"
+                :src="assetUrl(outfitOfCharacter(ch.id)!.image)"
+                :alt="ch.name"
+              />
+            </div>
+          </div>
+
           <!-- Стикер -->
           <img
             v-if="currentSticker"
@@ -221,38 +192,25 @@ function goBack() {
             alt=""
           />
 
-          <button class="history__save-btn" @click="saveCharacter">💾 Сохранить</button>
+          <!-- Нижние кнопки Фон / Стикер -->
+          <div class="history__bottom-controls">
+            <button class="history__ctrl-btn" @click="nextBackground">Фон</button>
+            <button class="history__ctrl-btn" @click="nextSticker">Стикер</button>
+          </div>
         </div>
 
-        <!-- Справа: вертикальный слайдер нарядов -->
+        <!-- Справа: вертикальный слайдер нарядов текущего персонажа -->
         <div class="history__outfits">
           <div class="history__outfits-title">Наряд</div>
           <AssetSlider
             v-model:selected-id="currentOutfitId"
             :assets="currentOutfits"
             :owned-ids="ownedAssets"
+            :base-url="baseURL"
           />
         </div>
       </div>
-
-      <!-- Нижние кнопки Фон / Стикер -->
-      <div class="history__bottom-controls">
-        <button class="history__ctrl-btn" @click="nextBackground">
-          🖼 Фон: {{ currentBackground?.name ?? '—' }}
-        </button>
-        <button class="history__ctrl-btn" @click="nextSticker">
-          ⭐ Стикер: {{ currentSticker?.name ?? '—' }}
-        </button>
-      </div>
     </section>
-
-    <!-- ТОСТ "Сохранено" -->
-    <Transition name="toast">
-      <div v-if="savedToast" class="history__toast">Сохранено!</div>
-    </Transition>
-
-    <!-- МОДАЛКИ -->
-    <ShopModal :visible="shopVisible" @close="shopVisible = false" />
 
     <!-- Финальное фото -->
     <Transition name="modal">
@@ -261,7 +219,6 @@ function goBack() {
           <button class="final__close" @click="finalPhotoVisible = false">✕</button>
 
           <div class="final__body">
-            <!-- Три картинки персонажей -->
             <div class="final__chars">
               <div v-for="ch in characters" :key="ch.id" class="final__char">
                 <img :src="assetUrl(ch.avatar)" :alt="ch.name" />
@@ -269,7 +226,6 @@ function goBack() {
             </div>
           </div>
 
-          <!-- Отправить на почту -->
           <div class="final__mail">
             <label class="final__mail-label">Отправить на почту</label>
             <div class="final__mail-row">
@@ -299,8 +255,7 @@ function goBack() {
   align-items: center;
   margin-bottom: 28px;
 }
-.history__back,
-.history__shop-btn {
+.history__back {
   padding: 12px 24px;
   border-radius: 14px;
   border: none;
@@ -312,8 +267,7 @@ function goBack() {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   transition: transform 0.12s;
 }
-.history__back:hover,
-.history__shop-btn:hover {
+.history__back:hover {
   transform: translateY(-2px);
   background: #fff;
 }
@@ -414,6 +368,7 @@ function goBack() {
   align-items: start;
 }
 
+/* Превью */
 .history__preview {
   position: relative;
   min-height: 420px;
@@ -432,36 +387,56 @@ function goBack() {
   object-fit: cover;
   z-index: 0;
 }
-.history__preview-char {
+
+.history__preview-row {
   position: relative;
   z-index: 1;
-  max-width: 70%;
-  max-height: 80%;
-  object-fit: contain;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  padding: 0 16px;
+  max-width: 100%;
 }
+.history__preview-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px 4px 14px;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+.history__preview-char {
+  max-height: 400px;
+  max-width: 160px;
+  height: 400px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+.history__preview-slot--active .history__preview-char {
+  transform: translateY(-4px) scale(1.04);
+  filter: drop-shadow(0 0 14px rgba(255, 215, 100, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+}
+
 .history__preview-sticker {
   position: absolute;
-  right: 16px;
-  top: 16px;
   z-index: 2;
-  width: 90px;
-  height: 90px;
+  width: auto;
+  height: 155px;
+  -o-object-fit: contain;
   object-fit: contain;
-}
-.history__save-btn {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  z-index: 3;
-  padding: 12px 20px;
-  border-radius: 12px;
-  border: none;
-  background: #b39048;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  bottom: -85px;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .history__outfits {
@@ -483,6 +458,10 @@ function goBack() {
   gap: 16px;
   justify-content: center;
   margin-top: 24px;
+  position: absolute;
+  z-index: 1;
+  bottom: 20px;
+  right: 20px;
 }
 .history__ctrl-btn {
   padding: 14px 24px;
@@ -501,33 +480,6 @@ function goBack() {
 .history__ctrl-btn:hover {
   transform: translateY(-2px);
   background: #fff;
-}
-
-/* TOAST */
-.history__toast {
-  position: fixed;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 14px 28px;
-  border-radius: 12px;
-  background: #b39048;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 800;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  z-index: 500;
-}
-.toast-enter-active,
-.toast-leave-active {
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-}
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 10px);
 }
 
 /* FINAL PHOTO MODAL */

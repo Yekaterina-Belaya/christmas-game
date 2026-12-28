@@ -117,8 +117,7 @@ useGameLayout({
   progressCurrent: answeredCount,
   progressTotal: ref(MOVIE_QUESTIONS.length),
   questTitle: 'Угадай фильм',
-  questHint:
-    'Посмотрите кадр и выберите название фильма. Достаточно угадать хотя бы один фильм — за каждую угаданную карточку начисляется по 10 монет.',
+  questHint: 'Посмотрите кадр и выберите название фильма',
 })
 </script>
 

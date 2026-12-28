@@ -3,18 +3,12 @@
 const emit = defineEmits<{
   history: []
 }>()
-
-const { coinsEarned } = useGameState()
 </script>
 
 <template>
   <header class="home-header">
     <div class="home-header__left">
       <button class="home-header__history-btn" @click="emit('history')">📜 Моя история</button>
-    </div>
-
-    <div class="home-header__right">
-      <div v-if="coinsEarned > 0" class="home-header__coins">🪙 {{ coinsEarned }}</div>
     </div>
   </header>
 </template>
@@ -50,14 +44,5 @@ const { coinsEarned } = useGameState()
 .home-header__history-btn:hover {
   background: #ead4bc;
   transform: translateY(-2px);
-}
-
-.home-header__coins {
-  padding: 10px 20px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  font-size: 20px;
-  font-weight: 800;
-  color: #ffe9a8;
 }
 </style>
