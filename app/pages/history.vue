@@ -234,9 +234,7 @@ function goBack() {
         </p>
       </div>
       <div class="history__info-right">
-        <button class="history__final-btn" :disabled="!allQuestsDone" @click="openFinalPhoto">
-          📸 Финальное фото
-        </button>
+        <button class="history__final-btn" @click="openFinalPhoto">📸 Финальное фото</button>
       </div>
     </section>
 
