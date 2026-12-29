@@ -319,7 +319,7 @@ function goBack() {
 
     <!-- Финальное фото -->
     <Transition name="modal">
-      <div v-if="finalPhotoVisible" class="final-overlay" @click.self="finalPhotoVisible = false">
+      <div v-if="finalPhotoVisible" class="final-overlay">
         <div class="final">
           <button class="final__close" @click="finalPhotoVisible = false">✕</button>
 
