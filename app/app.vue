@@ -19,5 +19,6 @@ useHead({
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AudioPlayer />
   </div>
 </template>

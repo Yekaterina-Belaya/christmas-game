@@ -274,8 +274,6 @@
       <span class="hero-art__sticker-small">Christmas Eve edition</span>
       <span class="hero-art__sticker-date">25 · 12</span>
     </div>
-    <AppIcon class="hero-art__doodle hero-art__doodle--one" name="sparkle" :size="25" />
-    <AppIcon class="hero-art__doodle hero-art__doodle--two" name="sparkle" :size="18" />
   </div>
 </template>
 

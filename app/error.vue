@@ -19,14 +19,7 @@ function returnHome() {
 
 <template>
   <div class="error-page">
-    <AppIcon class="error-page__flake error-page__flake--one" name="snowflake" :size="34" />
-    <AppIcon class="error-page__flake error-page__flake--two" name="snowflake" :size="22" />
-
     <div class="error-page__card">
-      <div class="error-page__brand">
-        <BrandMark />
-      </div>
-
       <p class="eyebrow eyebrow--centered error-page__eyebrow">
         {{ isNotFound ? '404 · Lost in the snow' : 'A little hiccup' }}
       </p>
@@ -48,9 +41,6 @@ function returnHome() {
         @click="returnHome"
       >
         Back to the cabin
-        <span class="button__disc">
-          <AppIcon name="arrow-right" :size="20" />
-        </span>
       </button>
     </div>
   </div>
