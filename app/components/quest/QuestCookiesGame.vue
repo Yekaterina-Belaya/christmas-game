@@ -358,7 +358,7 @@ watch(cookies, (v) => emit('cookiesChange', v))
         top: `${item.y * 100}%`,
       }"
     >
-      <div class="icon"><img :src="ITEM_EMOJI[item.type]" alt="" /></div>
+      <div class="icon"><img :src="assetUrl(ITEM_EMOJI[item.type])" alt="" /></div>
     </div>
 
     <!-- Банка -->
