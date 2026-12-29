@@ -11,6 +11,12 @@ const emit = defineEmits<{
   cookiesChange: [value: number]
 }>()
 
+const baseURL = useRuntimeConfig().app.baseURL
+function assetUrl(path: string) {
+  const clean = path.replace(/^\.\//, '').replace(/^\/+/, '')
+  return `${baseURL}${clean}`
+}
+
 const GAME_DURATION_MS = 5 * 60 * 1000
 const TARGET_COOKIES = 100
 const BASE_BANK_SPEED = 0.35 // долей ширины в секунду
@@ -252,12 +258,12 @@ const isFrozen = computed(() => nowTick.value < bankFrozenUntil.value)
 const isDouble = computed(() => nowTick.value < doubleUntil.value)
 
 const ITEM_EMOJI: Record<Item['type'], string> = {
-  cookie: '/images/cookie-quest/cookie.png',
-  mint: '/images/cookie-quest/mint.png',
-  brush: '/images/cookie-quest/brush.png',
-  mouse: '/images/cookie-quest/mouse.png',
-  pepper: '/images/cookie-quest/pepper.png',
-  icicle: '/images/cookie-quest/icicle.png',
+  cookie: 'images/cookie-quest/cookie.png',
+  mint: 'images/cookie-quest/mint.png',
+  brush: 'images/cookie-quest/brush.png',
+  mouse: 'images/cookie-quest/mouse.png',
+  pepper: 'images/cookie-quest/pepper.png',
+  icicle: 'images/cookie-quest/icicle.png',
 }
 
 watch(cookies, (v) => emit('cookiesChange', v))
@@ -274,7 +280,7 @@ watch(cookies, (v) => emit('cookiesChange', v))
       <div v-if="showIntro" class="intro" @click.self="startFromIntro">
         <div class="intro__card">
           <h2 class="intro__title">
-            <div class="icon"><img class="icon__img" :src="ITEM_EMOJI.cookie" alt="" /></div>
+            <div class="icon"><img class="icon__img" :src="assetUrl(ITEM_EMOJI.cookie)" /></div>
             Собери печеньки в банку!
           </h2>
 
@@ -288,11 +294,13 @@ watch(cookies, (v) => emit('cookiesChange', v))
               <h3 class="intro__subtitle intro__subtitle--good">Бафы</h3>
               <ul class="intro__list">
                 <li>
-                  <div class="icon"><img :src="ITEM_EMOJI.mint" class="icon__img" /></div>
+                  <div class="icon"><img :src="assetUrl(ITEM_EMOJI.mint)" class="icon__img" /></div>
                   <b>Мята</b> — замедляет банку, легче собирать.
                 </li>
                 <li>
-                  <div class="icon"><img :src="ITEM_EMOJI.brush" class="icon__img" /></div>
+                  <div class="icon">
+                    <img :src="assetUrl(ITEM_EMOJI.brush)" class="icon__img" />
+                  </div>
                   <b>Кисточка</b> — на 8 секунд печеньки считаются ×2.
                 </li>
               </ul>
@@ -302,16 +310,22 @@ watch(cookies, (v) => emit('cookiesChange', v))
               <h3 class="intro__subtitle intro__subtitle--bad">Дебафы</h3>
               <ul class="intro__list">
                 <li>
-                  <div class="icon"><img :src="ITEM_EMOJI.mouse" class="icon__img" /></div>
+                  <div class="icon">
+                    <img :src="assetUrl(ITEM_EMOJI.mouse)" class="icon__img" />
+                  </div>
 
                   <b>Мышка</b> — съедает 10 печенек.
                 </li>
                 <li>
-                  <div class="icon"><img :src="ITEM_EMOJI.pepper" class="icon__img" /></div>
+                  <div class="icon">
+                    <img :src="assetUrl(ITEM_EMOJI.pepper)" class="icon__img" />
+                  </div>
                   <b>Перец</b> — ускоряет банку.
                 </li>
                 <li>
-                  <div class="icon"><img :src="ITEM_EMOJI.cookie" class="icon__img" /></div>
+                  <div class="icon">
+                    <img :src="assetUrl(ITEM_EMOJI.cookie)" class="icon__img" />
+                  </div>
                   <b>Сосулька</b> — замораживает банку на 2 секунды.
                 </li>
               </ul>
