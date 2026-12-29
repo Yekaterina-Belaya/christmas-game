@@ -46,7 +46,7 @@ function handleFinish(payload: { success: boolean; cookies: number }) {
     popupSubtitle.value = `Собрано ${payload.cookies} печенек. Квест выполнен!`
     if (!questCompleted.value) {
       questCompleted.value = true
-      fulfillQuest(1, 100)
+      fulfillQuest(1)
     }
   } else {
     popupVariant.value = 'fail'

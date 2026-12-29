@@ -101,7 +101,7 @@ function finishGame() {
     popupVariant.value = 'success'
     popupTitle.value = 'Успех!'
     popupSubtitle.value = `Правильных ответов: ${correctCount.value} из ${TOTAL_QUESTIONS}. Квест выполнен!`
-    fulfillQuest(2, 30)
+    fulfillQuest(2)
   } else {
     popupVariant.value = 'fail'
     popupTitle.value = 'Попробуйте ещё раз'
@@ -191,12 +191,11 @@ useGameLayout({
 
 <style scoped>
 .quest-page {
-  width: 100vw;
-  height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin-top: 30px;
 }
 
 /* HEADER */

@@ -252,12 +252,12 @@ const isFrozen = computed(() => nowTick.value < bankFrozenUntil.value)
 const isDouble = computed(() => nowTick.value < doubleUntil.value)
 
 const ITEM_EMOJI: Record<Item['type'], string> = {
-  cookie: '🍪',
-  mint: '🌿',
-  brush: '🖌️',
-  mouse: '🐭',
-  pepper: '🌶️',
-  icicle: '🧊',
+  cookie: './images/cookie-quest/cookie.png',
+  mint: './images/cookie-quest/mint.png',
+  brush: './images/cookie-quest/brush.png',
+  mouse: './images/cookie-quest/mouse.png',
+  pepper: './images/cookie-quest/pepper.png',
+  icicle: './images/cookie-quest/icicle.png',
 }
 
 watch(cookies, (v) => emit('cookiesChange', v))
@@ -273,7 +273,10 @@ watch(cookies, (v) => emit('cookiesChange', v))
     <Transition name="intro">
       <div v-if="showIntro" class="intro" @click.self="startFromIntro">
         <div class="intro__card">
-          <h2 class="intro__title">🍪 Собери печеньки в банку!</h2>
+          <h2 class="intro__title">
+            <div class="icon"><img class="icon__img" :src="ITEM_EMOJI.cookie" alt="" /></div>
+            Собери печеньки в банку!
+          </h2>
 
           <p class="intro__text">
             Управляйте банкой, двигая курсором влево-вправо. Сверху падают печеньки, а также бафы и
@@ -285,11 +288,12 @@ watch(cookies, (v) => emit('cookiesChange', v))
               <h3 class="intro__subtitle intro__subtitle--good">Бафы</h3>
               <ul class="intro__list">
                 <li>
-                  <span class="intro__icon">🌿</span> <b>Мята</b> — замедляет банку, легче собирать.
+                  <div class="icon"><img :src="ITEM_EMOJI.mint" class="icon__img" /></div>
+                  <b>Мята</b> — замедляет банку, легче собирать.
                 </li>
                 <li>
-                  <span class="intro__icon">🖌️</span> <b>Кисточка</b> — на 8 секунд печеньки
-                  считаются ×2.
+                  <div class="icon"><img :src="ITEM_EMOJI.brush" class="icon__img" /></div>
+                  <b>Кисточка</b> — на 8 секунд печеньки считаются ×2.
                 </li>
               </ul>
             </div>
@@ -297,11 +301,18 @@ watch(cookies, (v) => emit('cookiesChange', v))
             <div class="intro__col">
               <h3 class="intro__subtitle intro__subtitle--bad">Дебафы</h3>
               <ul class="intro__list">
-                <li><span class="intro__icon">🐭</span> <b>Мышка</b> — съедает 10 печенек.</li>
-                <li><span class="intro__icon">🌶️</span> <b>Перец</b> — ускоряет банку.</li>
                 <li>
-                  <span class="intro__icon">🧊</span> <b>Сосулька</b> — замораживает банку на 2
-                  секунды.
+                  <div class="icon"><img :src="ITEM_EMOJI.mouse" class="icon__img" /></div>
+
+                  <b>Мышка</b> — съедает 10 печенек.
+                </li>
+                <li>
+                  <div class="icon"><img :src="ITEM_EMOJI.pepper" class="icon__img" /></div>
+                  <b>Перец</b> — ускоряет банку.
+                </li>
+                <li>
+                  <div class="icon"><img :src="ITEM_EMOJI.cookie" class="icon__img" /></div>
+                  <b>Сосулька</b> — замораживает банку на 2 секунды.
                 </li>
               </ul>
             </div>
@@ -333,7 +344,7 @@ watch(cookies, (v) => emit('cookiesChange', v))
         top: `${item.y * 100}%`,
       }"
     >
-      {{ ITEM_EMOJI[item.type] }}
+      <div class="icon"><img :src="ITEM_EMOJI[item.type]" alt="" /></div>
     </div>
 
     <!-- Банка -->
@@ -396,6 +407,17 @@ watch(cookies, (v) => emit('cookiesChange', v))
 </template>
 
 <style scoped>
+.icon {
+  width: 50px;
+  height: 50px;
+
+  &__img {
+    height: auto;
+    width: auto;
+    max-width: 100%;
+  }
+}
+
 .field {
   position: relative;
   width: 100%;
@@ -492,7 +514,7 @@ watch(cookies, (v) => emit('cookiesChange', v))
 }
 
 .intro__card {
-  width: min(760px, 94%);
+  width: min(1000px, 94%);
   max-height: 90%;
   overflow-y: auto;
   background: #f5ecd7;
@@ -509,12 +531,16 @@ watch(cookies, (v) => emit('cookiesChange', v))
   font-size: 30px;
   font-weight: 900;
   color: #8a6b2a;
+  display: flex;
+  align-items: center;
+  gap: 24px;
 }
 
 .intro__text {
   font-size: 18px;
   line-height: 1.45;
   margin: 0 0 24px;
+  text-align: left;
 }
 
 .intro__lists {
@@ -548,13 +574,12 @@ watch(cookies, (v) => emit('cookiesChange', v))
   gap: 10px;
   font-size: 16px;
   line-height: 1.35;
-}
-.intro__icon {
-  display: inline-block;
-  width: 26px;
-  text-align: center;
-  margin-right: 6px;
-  font-size: 20px;
+
+  & > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 }
 
 .intro__btn {
