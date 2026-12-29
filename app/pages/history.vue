@@ -1,9 +1,18 @@
 <!-- app/pages/history.vue -->
 <script setup lang="ts">
+import emailjs from '@emailjs/browser'
+import { toJpeg } from 'html-to-image'
+
 import AssetSlider from '~/components/story/AssetSlider.vue'
 import { useAssets } from '~/composables/useAssets'
 import { useGameState } from '~/composables/useGameState'
 import { useQuestsConfig } from '~/composables/useQuestsConfig'
+
+/* ---------- EmailJS конфиг (замените на свои значения) ---------- */
+const EMAILJS_SERVICE_ID = 'service_sgzu8t7'
+const EMAILJS_TEMPLATE_ID = 'template_rtejs0w' // ← ваш Template ID
+const EMAILJS_PUBLIC_KEY = 'mc7o82ioNve3hNyiu' // ← ваш Public Key
+const PHOTO_VAR_NAME = 'photo' // имя переменной в HTML-шаблоне письма
 
 const router = useRouter()
 const { fulfilledQuests } = useGameState()
@@ -82,7 +91,7 @@ function outfitOfCharacter(id: number) {
   return outfits.find((a) => a.id === selectedId) ?? outfits[0] ?? null
 }
 
-/* ---------- Переключение фона / стикера (по всем, т.к. всё доступно) ---------- */
+/* ---------- Переключение фона / стикера ---------- */
 function nextBackground() {
   const list = getBackgrounds()
   if (!list.length) return
@@ -102,6 +111,102 @@ const finalPhotoVisible = ref(false)
 const allQuestsDone = computed(
   () => quests.length > 0 && quests.every((q) => fulfilledQuests.value.includes(q.id)),
 )
+
+const previewFrameRef = ref<HTMLElement | null>(null)
+const emailInput = ref('')
+const sending = ref(false)
+const sent = ref(false)
+const sendError = ref('')
+
+/** Снимок блока превью (без кнопок и слайдера) */
+async function capturePreview(): Promise<string> {
+  if (!previewFrameRef.value) return ''
+  return await toJpeg(previewFrameRef.value, {
+    quality: 0.5,
+    pixelRatio: 1,
+    cacheBust: true,
+    backgroundColor: '#af9d6b',
+    filter: (node) => {
+      // Исключаем элементы с data-no-capture (на всякий случай)
+      if (node instanceof HTMLElement && node.dataset.noCapture !== undefined) return false
+      return true
+    },
+  })
+}
+
+/** Сжатие base64-JPEG до maxWidth, чтобы уложиться в лимит EmailJS */
+function compressDataUrl(dataUrl: string, maxWidth = 400, quality = 0.5): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const ratio = Math.min(1, maxWidth / img.width)
+      const w = Math.round(img.width * ratio)
+      const h = Math.round(img.height * ratio)
+
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        reject(new Error('Не удалось получить canvas context'))
+        return
+      }
+      ctx.drawImage(img, 0, 0, w, h)
+      resolve(canvas.toDataURL('image/jpeg', quality))
+    }
+    img.onerror = () => reject(new Error('Не удалось загрузить изображение'))
+    img.src = dataUrl
+  })
+}
+
+async function sendPhotoByEmail() {
+  if (sending.value) return
+  sendError.value = ''
+  sent.value = false
+
+  const email = emailInput.value.trim()
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    sendError.value = 'Введите корректный email'
+    return
+  }
+
+  sending.value = true
+  try {
+    const raw = await capturePreview()
+    if (!raw) throw new Error('Не удалось сделать скриншот')
+
+    // Сжимаем, чтобы уложиться в бесплатный лимит EmailJS (~50 КБ)
+    const photo = await compressDataUrl(raw, 400, 0.5)
+
+    await emailjs.send(
+      EMAILJS_SERVICE_ID,
+      EMAILJS_TEMPLATE_ID,
+      {
+        to_email: email,
+        reply_to: email,
+        subject: 'Ваше финальное новогоднее фото',
+        message: 'Ваше финальное фото во вложении (встроено в письмо).',
+        [PHOTO_VAR_NAME]: photo, // в HTML-шаблоне: <img src="{{photo}}">
+      },
+      EMAILJS_PUBLIC_KEY,
+    )
+
+    sent.value = true
+    emailInput.value = ''
+  } catch (err: any) {
+    console.error(err)
+    sendError.value = err?.text || err?.message || 'Ошибка отправки. Попробуйте ещё раз.'
+  } finally {
+    sending.value = false
+  }
+}
+
+function openFinalPhoto() {
+  sent.value = false
+  sendError.value = ''
+  emailInput.value = ''
+  finalPhotoVisible.value = true
+}
 
 function goBack() {
   router.push('/')
@@ -128,11 +233,7 @@ function goBack() {
         </p>
       </div>
       <div class="history__info-right">
-        <button
-          class="history__final-btn"
-          :disabled="!allQuestsDone"
-          @click="finalPhotoVisible = true"
-        >
+        <button class="history__final-btn" :disabled="!allQuestsDone" @click="openFinalPhoto">
           📸 Финальное фото
         </button>
       </div>
@@ -157,43 +258,46 @@ function goBack() {
 
       <!-- Основная область -->
       <div class="history__custom-body">
-        <!-- Слева: превью трёх персонажей рядом -->
-        <div class="history__preview">
-          <!-- Общий фон -->
-          <img
-            v-if="currentBackground"
-            class="history__preview-bg"
-            :src="assetUrl(currentBackground.image)"
-            alt=""
-          />
+        <!-- Слева: превью + отдельно кнопки под ним -->
+        <div class="history__preview-col">
+          <!-- Блок, который идёт на скриншот -->
+          <div ref="previewFrameRef" class="history__preview">
+            <img
+              v-if="currentBackground"
+              class="history__preview-bg"
+              :src="assetUrl(currentBackground.image)"
+              alt=""
+              crossorigin="anonymous"
+            />
 
-          <!-- Тройка персонажей вплотную -->
-          <div class="history__preview-row">
-            <div
-              v-for="ch in characters"
-              :key="ch.id"
-              class="history__preview-slot"
-              :class="{ 'history__preview-slot--active': activeCharacterId === ch.id }"
-            >
-              <img
-                v-if="outfitOfCharacter(ch.id)"
-                class="history__preview-char"
-                :src="assetUrl(outfitOfCharacter(ch.id)!.image)"
-                :alt="ch.name"
-              />
+            <div class="history__preview-row">
+              <div
+                v-for="ch in characters"
+                :key="ch.id"
+                class="history__preview-slot"
+                :class="{ 'history__preview-slot--active': activeCharacterId === ch.id }"
+              >
+                <img
+                  v-if="outfitOfCharacter(ch.id)"
+                  class="history__preview-char"
+                  :src="assetUrl(outfitOfCharacter(ch.id)!.image)"
+                  :alt="ch.name"
+                  crossorigin="anonymous"
+                />
+              </div>
             </div>
+
+            <img
+              v-if="currentSticker"
+              class="history__preview-sticker"
+              :src="assetUrl(currentSticker.image)"
+              alt=""
+              crossorigin="anonymous"
+            />
           </div>
 
-          <!-- Стикер -->
-          <img
-            v-if="currentSticker"
-            class="history__preview-sticker"
-            :src="assetUrl(currentSticker.image)"
-            alt=""
-          />
-
-          <!-- Нижние кнопки Фон / Стикер -->
-          <div class="history__bottom-controls">
+          <!-- Кнопки управления — ВНЕ скриншота -->
+          <div class="history__controls">
             <button class="history__ctrl-btn" @click="nextBackground">Фон</button>
             <button class="history__ctrl-btn" @click="nextSticker">Стикер</button>
           </div>
@@ -229,9 +333,24 @@ function goBack() {
           <div class="final__mail">
             <label class="final__mail-label">Отправить на почту</label>
             <div class="final__mail-row">
-              <input class="final__mail-input" type="email" placeholder="example@mail.ru" />
-              <button class="final__mail-btn" title="Отправить">✉️</button>
+              <input
+                v-model="emailInput"
+                class="final__mail-input"
+                type="email"
+                placeholder="example@mail.ru"
+                :disabled="sending"
+              />
+              <button
+                class="final__mail-btn"
+                title="Отправить"
+                :disabled="sending"
+                @click="sendPhotoByEmail"
+              >
+                {{ sending ? '⏳' : '✉️' }}
+              </button>
             </div>
+            <p v-if="sent" class="final__msg final__msg--ok">Письмо отправлено!</p>
+            <p v-if="sendError" class="final__msg final__msg--err">{{ sendError }}</p>
           </div>
         </div>
       </div>
@@ -369,6 +488,13 @@ function goBack() {
 }
 
 /* Превью */
+.history__preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+
 .history__preview {
   position: relative;
   min-height: 420px;
@@ -421,7 +547,6 @@ function goBack() {
     filter 0.15s,
     transform 0.15s;
 }
-
 .history__preview-slot--active .history__preview-char {
   transform: translateY(-4px) scale(1.04);
   filter: drop-shadow(0 0 14px rgba(255, 215, 100, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
@@ -439,29 +564,11 @@ function goBack() {
   transform: translate(-50%, -50%);
 }
 
-.history__outfits {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.history__outfits-title {
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.history__bottom-controls {
+/* Кнопки под превью */
+.history__controls {
   display: flex;
   gap: 16px;
   justify-content: center;
-  margin-top: 24px;
-  position: absolute;
-  z-index: 1;
-  bottom: 20px;
-  right: 20px;
 }
 .history__ctrl-btn {
   padding: 14px 24px;
@@ -480,6 +587,20 @@ function goBack() {
 .history__ctrl-btn:hover {
   transform: translateY(-2px);
   background: #fff;
+}
+
+.history__outfits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.history__outfits-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 /* FINAL PHOTO MODAL */
@@ -578,6 +699,21 @@ function goBack() {
   color: #fff;
   font-size: 22px;
   cursor: pointer;
+}
+.final__mail-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.final__msg {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.final__msg--ok {
+  color: #2f8f4d;
+}
+.final__msg--err {
+  color: #c33b3b;
 }
 
 .modal-enter-active,
