@@ -252,12 +252,12 @@ const isFrozen = computed(() => nowTick.value < bankFrozenUntil.value)
 const isDouble = computed(() => nowTick.value < doubleUntil.value)
 
 const ITEM_EMOJI: Record<Item['type'], string> = {
-  cookie: './images/cookie-quest/cookie.png',
-  mint: './images/cookie-quest/mint.png',
-  brush: './images/cookie-quest/brush.png',
-  mouse: './images/cookie-quest/mouse.png',
-  pepper: './images/cookie-quest/pepper.png',
-  icicle: './images/cookie-quest/icicle.png',
+  cookie: '/images/cookie-quest/cookie.png',
+  mint: '/images/cookie-quest/mint.png',
+  brush: '/images/cookie-quest/brush.png',
+  mouse: '/images/cookie-quest/mouse.png',
+  pepper: '/images/cookie-quest/pepper.png',
+  icicle: '/images/cookie-quest/icicle.png',
 }
 
 watch(cookies, (v) => emit('cookiesChange', v))
